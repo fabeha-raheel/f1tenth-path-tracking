@@ -48,6 +48,12 @@ sudo apt install python3-numpy python3-scipy python3-matplotlib
 
 Alternatively, inside a virtual environment: `pip install -r requirements.txt`.
 
+### 1.3 ROS 2 dependencies
+
+```bash
+sudo apt install ros-jazzy-ackermann-msgs
+```
+
 ### 1.3 Make `tracking_core` importable
 
 The ROS 2 node imports `tracking_core` directly from this repository. Add the repository to `PYTHONPATH` (do this on both the workstation and the car):
@@ -66,7 +72,6 @@ python3 -c "import tracking_core.controllers.lqr"
 ### 1.4 Build the ROS 2 package
 
 ```bash
-sudo apt install ros-jazzy-ackermann-msgs
 cd ~/f1tenth-path-tracking/ros2_ws
 source /opt/ros/jazzy/setup.bash
 colcon build --symlink-install
