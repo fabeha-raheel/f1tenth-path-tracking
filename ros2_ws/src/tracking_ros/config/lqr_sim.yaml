@@ -1,0 +1,35 @@
+# LQR node parameters for the f1tenth_gym_ros simulator.
+lqr_node:
+  ros__parameters:
+    pose_topic: /ego_racecar/odom
+    velocity_topic: /ego_racecar/odom
+    drive_topic: /drive
+    path_frame: map
+
+    # Synthetic path placed at the car's start pose (used when path_file is empty).
+    # Make sure the map has enough free space around the start pose, or pass a
+    # track centerline CSV with the launch argument path_file:=...
+    path_closed: true
+    path_type: circle        # circle | figure8 | straight
+    path_radius: 1.5         # [m]
+    path_length: 5.0         # [m], straight path only
+
+    target_speed: 1.0        # [m/s]
+    control_rate: 50.0       # [Hz]
+    q_diag: [10.0, 0.0, 1.0, 0.0]
+    r: 1.0
+    min_speed: 0.5           # [m/s]
+    max_steer: 0.4189        # [rad]
+
+    # Pose reference point -> CG distance [m]. Assumed 0 (pose at the CG) for
+    # f1tenth_gym; verify this for your simulator version.
+    cg_offset: 0.0
+
+    # Vehicle parameters: defaults match the f1tenth_gym car (see
+    # DynamicBicycleParams.f1tenth_gym_defaults). c_af/c_ar are per tire [N/rad].
+    m: 3.74
+    iz: 0.04712
+    lf: 0.15875
+    lr: 0.17145
+    c_af: 47.137
+    c_ar: 50.474

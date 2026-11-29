@@ -1,0 +1,30 @@
+# ---------- Python ----------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+.pytest_cache/
+.ipynb_checkpoints/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# ---------- ROS 2 (colcon) ----------
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Recorded data (share large files via GitHub Releases instead)
+*.bag
+*.db3
+*.mcap
+
+# ---------- Editors / OS ----------
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

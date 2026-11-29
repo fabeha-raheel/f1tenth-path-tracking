@@ -1,0 +1,36 @@
+# LQR node parameters for the real F1TENTH / Roboracer car (f1tenth_system stack).
+lqr_node:
+  ros__parameters:
+    # Pose: particle filter localization on a map. For a first open-space test
+    # without a map you can use the VESC wheel odometry instead: /odom
+    pose_topic: /pf/pose/odom
+    # Velocities: VESC odometry (vx and a kinematic yaw rate; vy is not measured
+    # and is 0). A state estimator (e.g. the LQG Kalman filter) will improve this.
+    velocity_topic: /odom
+    # Autonomous drive topic of the ackermann_mux (RB = navigation deadman on F710)
+    drive_topic: /drive
+    path_frame: map
+
+    path_closed: true
+    path_type: circle        # circle | figure8 | straight
+    path_radius: 1.5         # [m]
+    path_length: 5.0         # [m], straight path only
+
+    target_speed: 1.0        # [m/s] start slow on hardware
+    control_rate: 50.0       # [Hz]
+    q_diag: [10.0, 0.0, 1.0, 0.0]
+    r: 1.0
+    min_speed: 0.5           # [m/s]
+    max_steer: 0.36          # [rad] check against your servo calibration
+
+    # base_link is at the rear axle on the car, so the CG is lr ahead of it.
+    cg_offset: 0.17145
+
+    # Vehicle parameters: f1tenth_gym defaults as a starting point.
+    # Replace with measured / identified values for your car.
+    m: 3.74
+    iz: 0.04712
+    lf: 0.15875
+    lr: 0.17145
+    c_af: 47.137
+    c_ar: 50.474
