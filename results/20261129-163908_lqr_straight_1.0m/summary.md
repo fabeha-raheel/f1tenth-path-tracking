@@ -1,0 +1,42 @@
+# Run: lqr_straight_1.0m
+
+**Description:** (none)
+
+## Settings
+
+| Setting | Value |
+|---|---|
+| Controller | LQR |
+| Date | 2026-11-29 16:39:08 |
+| Platform | car |
+| Run ended | completed |
+| Path | /home/cortxlab-2/f1tenth-path-tracking/paths/straight_1.0m.csv (relative to start pose) |
+| Path type | open path |
+| Path length | 1.00 m |
+| Pose topic / frame | /odom / odom |
+| Target speed | 1.0 m/s |
+| Control rate | 50.0 Hz |
+| Q (diag) | [10.0, 0.0, 1.0, 0.0] |
+| R | 1.0 |
+| Max steer | 0.36 rad |
+| CG offset | 0.17145 m |
+| Vehicle (m, iz, lf, lr, c_af, c_ar) | 3.74, 0.04712, 0.15875, 0.17145, 47.137, 50.474 |
+
+## Results
+
+| Metric | Value |
+|---|---|
+| Duration | 3.46 s |
+| Distance travelled (odometry) | 1.01 m |
+| RMS lateral error e1 | 0.0000 m |
+| Max \|e1\| | 0.0000 m |
+| RMS heading error e2 | 0.0000 rad |
+| Max \|e2\| | 0.0000 rad |
+| Mean speed (measured, while driving) | 0.32 m/s |
+| Steering saturated | 0.0 % of the time |
+
+## Files
+
+- `trajectory.png`: reference vs actual trajectory, errors, steering and speed (grey: stopping phase)
+- `data.csv`: one row per control step; columns: t, x, y, yaw, vx, vy, yaw_rate, x_cg, y_cg, s, progress, e1, e1_dot, e2, e2_dot, kappa, delta, speed_cmd
+- `reference_path.csv`: x, y, yaw, kappa of the reference path
