@@ -86,56 +86,56 @@ Two frames are used:
 
 The **slip angle** of a tire is the angle between the direction the wheel is pointing and the direction its contact point is moving. The velocity angles of the front and rear axles are
 
-$$
+```math
 \theta_{Vf} = \arctan\left(\frac{v_y + l_f\, r}{v_x}\right), \qquad
 \theta_{Vr} = \arctan\left(\frac{v_y - l_r\, r}{v_x}\right),
-$$
+```
 
 and the slip angles are
 
-$$
+```math
 \alpha_f = \delta - \theta_{Vf}, \qquad \alpha_r = -\theta_{Vr}.
-$$
+```
 
 With the linear tire model, the lateral force on each axle (two tires) is
 
-$$
+```math
 F_{yf} = 2\, C_{\alpha f}\, \alpha_f, \qquad F_{yr} = 2\, C_{\alpha r}\, \alpha_r .
-$$
+```
 
 The factor 2 accounts for the two tires on each axle, following Rajamani's convention in which $C_{\alpha f}$ and $C_{\alpha r}$ are **per-tire** cornering stiffnesses.
 
 **Friction limit (nonlinear model only).** The linear tire model is only valid well below the friction limit. In the nonlinear simulation model, each axle force can optionally be saturated at the maximum friction force for its static load:
 
-$$
+```math
 |F_{yf}| \le \mu\, m g\, \frac{l_r}{L}, \qquad |F_{yr}| \le \mu\, m g\, \frac{l_f}{L}.
-$$
+```
 
 ### 1.2.4 Nonlinear Equations of Motion
 
 Applying Newton's second law in the body frame (which rotates with yaw rate $r$) and Euler's equation for the yaw motion gives
 
-$$
+```math
 \begin{aligned}
 m\,(\dot v_x - v_y\, r) &= m\, a_x - F_{yf} \sin\delta \\
 m\,(\dot v_y + v_x\, r) &= F_{yf} \cos\delta + F_{yr} \\
 I_z\, \dot r &= l_f\, F_{yf} \cos\delta - l_r\, F_{yr}
 \end{aligned}
-$$
+```
 
 The terms $v_y r$ and $v_x r$ are the centripetal terms that appear because the body frame rotates. The global position and heading follow from the kinematics
 
-$$
+```math
 \begin{aligned}
 \dot X &= v_x \cos\psi - v_y \sin\psi \\
 \dot Y &= v_x \sin\psi + v_y \cos\psi \\
 \dot\psi &= r
 \end{aligned}
-$$
+```
 
-**State-space form.** With the state $\mathbf{x} = [X,\ Y,\ \psi,\ v_x,\ v_y,\ r]^\top$ and the input $\mathbf{u} = [\delta,\ a_x]^\top$, the nonlinear model is
+**State-space form.** With the state $\mathbf{x} = [X, Y, \psi, v_x, v_y, r]^\top$ and the input $\mathbf{u} = [\delta, a_x]^\top$, the nonlinear model is
 
-$$
+```math
 \dot{\mathbf{x}} = f(\mathbf{x}, \mathbf{u}) =
 \begin{bmatrix}
 v_x \cos\psi - v_y \sin\psi \\
@@ -145,7 +145,7 @@ a_x - \dfrac{F_{yf}\sin\delta}{m} + v_y\, r \\
 \dfrac{F_{yf}\cos\delta + F_{yr}}{m} - v_x\, r \\
 \dfrac{l_f\, F_{yf}\cos\delta - l_r\, F_{yr}}{I_z}
 \end{bmatrix},
-$$
+```
 
 with $F_{yf}$ and $F_{yr}$ from Section 1.2.3.
 
@@ -160,22 +160,22 @@ with $F_{yf}$ and $F_{yr}$ from Section 1.2.3.
 
 For controller design, the model is linearized following Rajamani [1, Sec. 2.3]. The longitudinal speed is treated as a constant parameter $v_x$, and the small-angle assumptions (8) are applied:
 
-$$
+```math
 \cos\delta \approx 1, \qquad \sin\delta \approx 0, \qquad
 \theta_{Vf} \approx \frac{v_y + l_f\, r}{v_x}, \qquad
 \theta_{Vr} \approx \frac{v_y - l_r\, r}{v_x}.
-$$
+```
 
 The tire forces then become linear in the states and the input:
 
-$$
+```math
 F_{yf} = 2C_{\alpha f}\left(\delta - \frac{v_y + l_f\, r}{v_x}\right), \qquad
 F_{yr} = -2C_{\alpha r}\,\frac{v_y - l_r\, r}{v_x}.
-$$
+```
 
 Substituting these into the lateral and yaw equations of Section 1.2.4 gives
 
-$$
+```math
 \begin{aligned}
 \dot v_y &= -\frac{2C_{\alpha f} + 2C_{\alpha r}}{m\, v_x}\, v_y
 + \left(-v_x - \frac{2C_{\alpha f} l_f - 2C_{\alpha r} l_r}{m\, v_x}\right) r
@@ -184,56 +184,60 @@ $$
 - \frac{2C_{\alpha f} l_f^2 + 2C_{\alpha r} l_r^2}{I_z\, v_x}\, r
 + \frac{2C_{\alpha f}\, l_f}{I_z}\,\delta
 \end{aligned}
-$$
+```
 
 The longitudinal equation decouples: to first order, $F_{yf}\sin\delta$ and $v_y r$ are products of small quantities, so $v_x$ is unaffected by the lateral motion and can be treated as a constant parameter.
 
-**Linear state-space model.** Following Rajamani, the state is $\mathbf{x} = [y,\ \dot y,\ \psi,\ \dot\psi]^\top$, where $\dot y = v_y$ is the lateral velocity and $\dot\psi = r$ the yaw rate. Here $y$ is the lateral position in a frame aligned with the car's initial heading, which is only meaningful while $\psi$ stays small. The input is the steering angle $u = \delta$:
+**Linear state-space model.** Following Rajamani, the state is $\mathbf{x} = [y, \dot y, \psi, \dot\psi]^\top$, where $\dot y = v_y$ is the lateral velocity and $\dot\psi = r$ the yaw rate. Here $y$ is the lateral position in a frame aligned with the car's initial heading, which is only meaningful while $\psi$ stays small. The input is the steering angle $u = \delta$:
 
-$$
+```math
 \dot{\mathbf{x}} = A\,\mathbf{x} + B\,\delta ,
-$$
+```
 
-$$
+```math
 A =
 \begin{bmatrix}
 0 & 1 & 0 & 0 \\
 0 & -\dfrac{2C_{\alpha f} + 2C_{\alpha r}}{m\, v_x} & 0 & -v_x - \dfrac{2C_{\alpha f} l_f - 2C_{\alpha r} l_r}{m\, v_x} \\
 0 & 0 & 0 & 1 \\
 0 & -\dfrac{2C_{\alpha f} l_f - 2C_{\alpha r} l_r}{I_z\, v_x} & 0 & -\dfrac{2C_{\alpha f} l_f^2 + 2C_{\alpha r} l_r^2}{I_z\, v_x}
-\end{bmatrix},
-\qquad
+\end{bmatrix}
+```
+
+```math
 B =
 \begin{bmatrix}
 0 \\ \dfrac{2C_{\alpha f}}{m} \\ 0 \\ \dfrac{2C_{\alpha f}\, l_f}{I_z}
 \end{bmatrix}.
-$$
+```
 
 **Relation to Jacobian linearization.** The same matrices are obtained by Jacobian linearization of the nonlinear model about the straight-driving equilibrium $v_y = r = \delta = 0$ at constant speed $v_x$:
 
-$$
+```math
 A_{\text{lat}} = \left.\frac{\partial f_{\text{lat}}}{\partial (v_y, r)}\right|_{\text{eq}}, \qquad
 B_{\text{lat}} = \left.\frac{\partial f_{\text{lat}}}{\partial \delta}\right|_{\text{eq}},
-$$
+```
 
 where $f_{\text{lat}}$ are the $\dot v_y$ and $\dot r$ rows of $f$. The model is therefore exact to first order around straight driving, and its accuracy decreases with larger steering angles and lateral accelerations (Section 1.2.8).
 
 **Example** (F1TENTH parameters, $v_x = 2$ m/s):
 
-$$
+```math
 A =
 \begin{bmatrix}
 0 & 1 & 0 & 0 \\
 0 & -26.10 & 0 & -1.69 \\
 0 & 0 & 0 & 1 \\
 0 & 24.85 & 0 & -56.70
-\end{bmatrix},
-\qquad
+\end{bmatrix}
+```
+
+```math
 B =
 \begin{bmatrix}
 0 \\ 25.21 \\ 0 \\ 317.62
 \end{bmatrix}.
-$$
+```
 
 > **Path-tracking error model.** For path tracking, the same equations are rewritten in terms of the lateral and heading errors with respect to the reference path (Rajamani [1, Sec. 2.5]). That model, used by the controllers, is derived in [Section 2](02_problem_formulation.md).
 
@@ -241,39 +245,41 @@ $$
 
 The controllers run in discrete time with sample time $T_s$ (default $T_s = 0.02$ s, i.e. 50 Hz). The continuous model is discretized **exactly** under a zero-order hold (the input is held constant between samples):
 
-$$
+```math
 \mathbf{x}_{k+1} = A_d\, \mathbf{x}_k + B_d\, \delta_k, \qquad
 A_d = e^{A T_s}, \qquad
 B_d = \int_0^{T_s} e^{A s}\, ds \; B .
-$$
+```
 
 Both matrices are computed with a single matrix exponential of an augmented matrix:
 
-$$
+```math
 \exp\!\left(
 \begin{bmatrix} A & B \\ 0 & 0 \end{bmatrix} T_s
 \right) =
 \begin{bmatrix} A_d & B_d \\ 0 & I \end{bmatrix}.
-$$
+```
 
 This is implemented in `DynamicBicycleModel.discretize(A, B, dt)` and gives the same result as SciPy's `cont2discrete(..., method="zoh")`. Because the model depends on $v_x$, the discrete matrices are recomputed at the current speed at every controller step (gain scheduling).
 
 **Example** ($v_x = 2$ m/s, $T_s = 0.02$ s):
 
-$$
+```math
 A_d =
 \begin{bmatrix}
 1 & 0.0155 & 0 & -0.0002 \\
 0 & 0.5892 & 0 & -0.0149 \\
 0 & 0.0029 & 1 & 0.0119 \\
 0 & 0.2199 & 0 & 0.3184
-\end{bmatrix},
-\qquad
+\end{bmatrix}
+```
+
+```math
 B_d =
 \begin{bmatrix}
 0.0038 \\ 0.3286 \\ 0.0455 \\ 3.8644
 \end{bmatrix}.
-$$
+```
 
 Exact discretization matters here: the fastest lateral mode has a time constant of a few milliseconds at low speed (Section 1.2.7), so a simple forward-Euler approximation $A_d \approx I + A T_s$ would be inaccurate, and even unstable, at $T_s = 0.02$ s.
 
@@ -298,18 +304,18 @@ Observations:
 
 **Steady-state cornering and understeer.** For steady cornering on a circle of radius $R$ with lateral acceleration $a_y = v_x^2/R$, the model gives the required steering angle [1, Ch. 3]
 
-$$
+```math
 \delta_{ss} = \frac{L}{R} + K_v\, a_y, \qquad
 K_v = \frac{m\, l_r}{2C_{\alpha f}\, L} - \frac{m\, l_f}{2C_{\alpha r}\, L}.
-$$
+```
 
 With the F1TENTH parameters, $K_v = 0.0028$ rad/(m/s²) > 0, so the car is slightly **understeering**: it needs a little more steering than the purely geometric (kinematic) value $L/R$ as the lateral acceleration grows. The characteristic speed, at which the required steering is twice the geometric value, is $v_{ch} = \sqrt{L/K_v} \approx 10.9$ m/s. That is far above the test speeds, so at 1–3 m/s the car behaves almost kinematically. For example, on a 1.5 m circle at 1 m/s, $\delta_{ss} = 0.220 + 0.002 = 0.222$ rad.
 
 **Minimum turning radius.** The steering limit $\delta_{\max}$ limits the tightest circle the car can follow. At low speed, the radius of the circle traced by the CG is approximately
 
-$$
+```math
 R_{\min} \approx \sqrt{\left(\frac{L}{\tan\delta_{\max}}\right)^2 + l_r^2},
-$$
+```
 
 which gives 0.89 m for $\delta_{\max} = 0.36$ rad (car configuration) and 0.76 m for $\delta_{\max} = 0.4189$ rad (simulator limit).
 
@@ -369,8 +375,8 @@ The parameters are those of the vehicle model in the `f1tenth_gym` simulator [2]
 
 | Quantity | Expression | Value |
 |---|---|---|
-| Static front axle load | $F_{zf} = m g\, l_r / L$ | 19.05 N |
-| Static rear axle load | $F_{zr} = m g\, l_f / L$ | 17.64 N |
+| Static front axle load | $F_{zf} = m g l_r / L$ | 19.05 N |
+| Static rear axle load | $F_{zr} = m g l_f / L$ | 17.64 N |
 | Front axle cornering stiffness | $2C_{\alpha f}$ | 94.27 N/rad |
 | Rear axle cornering stiffness | $2C_{\alpha r}$ | 100.95 N/rad |
 | Max. front / rear lateral force | $\mu F_{zf}$, $\mu F_{zr}$ | 19.98 N, 18.50 N |
@@ -378,21 +384,21 @@ The parameters are those of the vehicle model in the `f1tenth_gym` simulator [2]
 | Characteristic speed | $\sqrt{L/K_v}$ | 10.9 m/s |
 | Max. lateral acceleration | $\mu g$ | 10.3 m/s² |
 
-**Conversion of the cornering stiffness.** `f1tenth_gym` uses the single-track model of the CommonRoad vehicle models [3], in which the cornering stiffness is normalized by the axle load: the lateral force of the front axle is $F_{yf} = \mu\, C_{Sf}\, F_{zf}\, \alpha_f$. Matching this to Rajamani's $F_{yf} = 2C_{\alpha f}\,\alpha_f$ gives the per-tire stiffnesses
+**Conversion of the cornering stiffness.** `f1tenth_gym` uses the single-track model of the CommonRoad vehicle models [3], in which the cornering stiffness is normalized by the axle load: the lateral force of the front axle is $F_{yf} = \mu C_{Sf} F_{zf} \alpha_f$. Matching this to Rajamani's $F_{yf} = 2C_{\alpha f} \alpha_f$ gives the per-tire stiffnesses
 
-$$
+```math
 C_{\alpha f} = \frac{\mu\, C_{Sf}\, m g\, l_r}{2L}, \qquad
 C_{\alpha r} = \frac{\mu\, C_{Sr}\, m g\, l_f}{2L}.
-$$
+```
 
 **Parameters for the real car.** The values above describe the simulated car. For the real car they should be identified and updated in `config/lqr_car.yaml`:
 
 | Parameter | Suggested method |
 |---|---|
 | $m$ | Weigh the car with the battery installed. |
-| $l_f, l_r$ | Weigh each axle (two scales): $l_r = L\, F_{zf} / (m g)$, $l_f = L - l_r$. |
+| $l_f, l_r$ | Weigh each axle (two scales): $l_r = L F_{zf} / (m g)$, $l_f = L - l_r$. |
 | $L$ | Measure between the axle centres. |
-| $\delta_{\max}$ | Drive a slow full-lock circle and measure its diameter $D$: $\delta_{\max} = \arctan\!\big(L / (D/2)\big)$. |
+| $\delta_{\max}$ | Drive a slow full-lock circle and measure its diameter $D$: $\delta_{\max} = \arctan\big(L / (D/2)\big)$. |
 | $I_z$ | Bifilar (two-wire) pendulum test, or estimate from the mass distribution. |
 | $C_{\alpha f}, C_{\alpha r}$ | Steady-state cornering tests (measured yaw rate vs steering at several speeds), or system identification from logged data. |
 

@@ -2,7 +2,7 @@
 
 Documentation of the F1TENTH path-tracking control project: vehicle modelling, problem formulation, controller design, simulation and hardware testing, and results.
 
-For installation and the commands to run the simulations and hardware tests, see the [main README](../README.md).
+For installation and the commands to run the simulations and hardware tests, see the [main README](https://github.com/fabeha-raheel/f1tenth-path-tracking#readme).
 
 ## Contents
 

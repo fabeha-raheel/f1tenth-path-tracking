@@ -28,3 +28,6 @@ ros2_ws/log/
 *.swp
 .DS_Store
 Thumbs.db
+
+# ---------- Documentation (MkDocs build output) ----------
+site/

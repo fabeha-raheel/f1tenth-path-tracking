@@ -1,0 +1,69 @@
+# MkDocs configuration for the documentation website (GitHub Pages).
+# The site is built from the Markdown files in docs/ and published automatically
+# by .github/workflows/docs.yml on every push to main.
+#
+# Preview locally:
+#   pip install mkdocs-material==9.8.2
+#   mkdocs serve          # then open http://127.0.0.1:8000
+
+site_name: F1TENTH Path Tracking Control
+site_description: Path tracking control (LQR, LQG, MPC, MPPI) for the F1TENTH platform
+site_url: https://fabeha-raheel.github.io/f1tenth-path-tracking/
+repo_url: https://github.com/fabeha-raheel/f1tenth-path-tracking
+repo_name: fabeha-raheel/f1tenth-path-tracking
+edit_uri: edit/main/docs/
+docs_dir: docs
+
+nav:
+  - Home: README.md
+  - 1. Vehicle Modelling: 01_vehicle_modelling.md
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  # Math: $...$ inline and ```math blocks (the same syntax GitHub renders)
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: math
+          class: arithmatex
+          format: !!python/object/apply:pymdownx.arithmatex.arithmatex_fenced_format
+            kwds:
+              mode: generic
+              tag: div
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-mml-chtml.js
