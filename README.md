@@ -55,7 +55,7 @@ Alternatively, inside a virtual environment: `pip install -r requirements.txt`.
 sudo apt install ros-jazzy-ackermann-msgs
 ```
 
-### 1.3 Make `tracking_core` importable
+### 1.4 Make `tracking_core` importable
 
 The ROS 2 node imports `tracking_core` directly from this repository. Add the repository to `PYTHONPATH` (do this on both the workstation and the car):
 
@@ -70,7 +70,7 @@ Check it (no output means success):
 python3 -c "import tracking_core.controllers.lqr"
 ```
 
-### 1.4 Build the ROS 2 package
+### 1.5 Build the ROS 2 package
 
 ```bash
 cd ~/f1tenth-path-tracking/ros2_ws
