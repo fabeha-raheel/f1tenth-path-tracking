@@ -227,6 +227,27 @@ class ReferencePath:
         self._last_index = point.index
         return point
 
+    def point_at(self, s: float) -> tuple[float, float, float, float]:
+        """Interpolated ``(x, y, yaw, kappa)`` at arc length ``s`` [m].
+
+        ``s`` wraps around for a closed path and is clamped to ``[0, length]``
+        for an open path.
+        """
+        if self.closed:
+            s = s % self.length
+        else:
+            s = min(max(s, 0.0), self.length)
+        i = int(np.searchsorted(self.s, s, side="right") - 1)
+        i = min(max(i, 0), self._seg_len.size - 1)
+        t = min(max((s - self.s[i]) / self._seg_len[i], 0.0), 1.0)
+        j = (i + 1) % self.n
+        return (
+            float(self.x[i] + t * self._seg_dx[i]),
+            float(self.y[i] + t * self._seg_dy[i]),
+            float(wrap_angle(self.yaw[i] + t * wrap_angle(self.yaw[j] - self.yaw[i]))),
+            float(self.kappa[i] + t * (self.kappa[j] - self.kappa[i])),
+        )
+
     def _closest_on_segments(self, px, py, idx) -> PathPoint:
         x0, y0 = self.x[idx], self.y[idx]
         dx, dy = self._seg_dx[idx], self._seg_dy[idx]
