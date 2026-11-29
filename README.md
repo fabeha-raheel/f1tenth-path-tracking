@@ -240,13 +240,15 @@ Edit `ros2_ws/src/tracking_ros/config/lqr_sim.yaml` (with `--symlink-install`, n
 
 ## 4. Hardware Testing (F1TENTH / Roboracer car)
 
-The same node runs on the car with `config/lqr_car.yaml`. It uses:
+The same node runs on the car with `config/lqr_car.yaml`. It uses only topics from the `f1tenth_system` driver stack, so **no map or localization is needed**:
 
 | Signal | Topic | Source |
 |---|---|---|
-| Pose | `/pf/pose/odom` | Particle filter localization |
-| Velocities | `/odom` | VESC wheel odometry (`vy` is not measured) |
+| Pose | `/odom` | VESC wheel odometry (frame `odom`) |
+| Velocities | `/odom` | VESC wheel odometry (`vx` and a kinematic yaw rate; `vy` is not measured) |
 | Drive command | `/drive` | `ackermann_mux` autonomous input |
+
+The test paths in `paths/` are placed at the car's start pose, so wheel odometry is enough to follow them. Odometry drifts over time (mostly in heading), so keep runs short (a few metres, one or two laps).
 
 ### 4.1 Setup on the car
 
@@ -272,8 +274,10 @@ Repeat Section 1 on the car's computer (clone, Python dependencies, `PYTHONPATH`
 - [ ] `base_link` is at the rear axle, so `cg_offset` = `lr`.
 - [ ] Cornering stiffness `c_af`, `c_ar` and inertia `iz` updated if identified (defaults come from `f1tenth_gym`).
 
-**Localization and timing**
-- [ ] The particle filter is running and converged in RViz, and `/pf/pose/odom` is publishing.
+**Odometry and timing**
+- [ ] `ros2 topic echo /odom --once` shows `header.frame_id: odom`.
+- [ ] Pushing the car forward by hand by ~1 m increases `pose.pose.position.x` on `/odom` by ~1 m.
+- [ ] `ros2 topic hz /odom` shows a steady rate (the node runs at 50 Hz and uses the latest message).
 - [ ] `ros2 topic info /drive` shows `ackermann_mux` as a subscriber.
 - [ ] During a run, `ros2 topic hz /drive` stays at about 50 Hz.
 
@@ -285,13 +289,7 @@ Terminal 1: car drivers (VESC, LiDAR, joystick, mux)
 ros2 launch f1tenth_stack bringup_launch.py
 ```
 
-Terminal 2: localization (particle filter, with your map loaded)
-
-```bash
-ros2 launch particle_filter localize_launch.py
-```
-
-Terminal 3: LQR node with a test path from `paths/` (Section 2.1). **Place the car first**: the path is placed at the car's pose when the node starts.
+Terminal 2: LQR node with a test path from `paths/` (Section 2.1). **Place the car first**: the path is placed at the car's pose when the node starts.
 
 ```bash
 source ~/f1tenth-path-tracking/ros2_ws/install/setup.bash
@@ -309,7 +307,9 @@ Without `path_file`, the node uses the synthetic `path_type` path from `config/l
 | `path_file` | CSV waypoint file (absolute path) | empty: synthetic path |
 | `path_relative` | `true`: file is in the car's start frame (files in `paths/`); `false`: file is in the map frame (e.g. a track centerline) | `false` |
 
-> **Open-space test without a map:** set `pose_topic: /odom` in `config/lqr_car.yaml` and skip Terminal 2. The pose then comes from wheel odometry and drifts over time, so keep the runs short.
+To see the path in RViz, set the fixed frame to `odom` and add a **Path** display on `/lqr/path`.
+
+> **Later: map-based localization.** For longer runs or track centerlines in the map frame, a localization package is needed, e.g. the F1TENTH [`particle_filter`](https://github.com/f1tenth/particle_filter). It is **not** part of `f1tenth_system` and is installed separately (it has `foxy-devel` and `humble-devel` branches, needs `range_libc` and a map of the test area). Once its pose output is running, set `pose_topic` to that topic (e.g. `/pf/pose/odom`, check with `ros2 topic list`) and `path_frame: map` in `config/lqr_car.yaml`. Keep `velocity_topic: /odom`.
 
 ### 4.4 Recommended test progression
 
@@ -348,7 +348,7 @@ Record every run (note the configuration used for each bag):
 ros2 bag record -o lqr_sim_run1 /lqr/errors /lqr/path /ego_racecar/odom /drive
 
 # Hardware
-ros2 bag record -o lqr_car_run1 /lqr/errors /lqr/path /pf/pose/odom /odom /drive
+ros2 bag record -o lqr_car_run1 /lqr/errors /lqr/path /odom /drive
 ```
 
 > Bag files are excluded by `.gitignore`. Share large recordings via GitHub Releases.

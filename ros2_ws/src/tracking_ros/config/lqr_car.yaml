@@ -1,15 +1,19 @@
 # LQR node parameters for the real F1TENTH / Roboracer car (f1tenth_system stack).
 lqr_node:
   ros__parameters:
-    # Pose: particle filter localization on a map. For a first open-space test
-    # without a map you can use the VESC wheel odometry instead: /odom
-    pose_topic: /pf/pose/odom
-    # Velocities: VESC odometry (vx and a kinematic yaw rate; vy is not measured
-    # and is 0). A state estimator (e.g. the LQG Kalman filter) will improve this.
+    # Pose and velocities: VESC wheel odometry. No map or localization is needed,
+    # which suits the start-relative test paths in paths/ (path_relative:=true).
+    # The pose drifts over time (mostly in heading), so keep runs short.
+    # vx and a kinematic yaw rate are measured; vy is not (always 0). A state
+    # estimator (e.g. the LQG Kalman filter) will improve this.
+    # With map-based localization later, set pose_topic to its output
+    # (e.g. /pf/pose/odom for the particle filter) and path_frame to map.
+    pose_topic: /odom
     velocity_topic: /odom
     # Autonomous drive topic of the ackermann_mux (RB = navigation deadman on F710)
     drive_topic: /drive
-    path_frame: map
+    # Frame of the pose topic, used for the /lqr/path message shown in RViz
+    path_frame: odom
 
     path_closed: auto        # auto | true | false (auto: loop if the path ends at its start)
     path_type: circle        # circle | figure8 | straight
