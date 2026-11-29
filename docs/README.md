@@ -1,0 +1,25 @@
+# Documentation
+
+Documentation of the F1TENTH path-tracking control project: vehicle modelling, problem formulation, controller design, simulation and hardware testing, and results.
+
+For installation and the commands to run the simulations and hardware tests, see the [main README](../README.md).
+
+## Contents
+
+| Section | Status |
+|---|---|
+| [1. F1TENTH Vehicle Modelling](01_vehicle_modelling.md) | ✅ Dynamic bicycle model (kinematic model planned) |
+| 2. Path Tracking Problem Formulation | ⏳ Planned |
+| 3. Path Tracking Control Approaches | ⏳ Planned |
+| 4. Simulation Setup and Testing | ⏳ Planned |
+| 5. Hardware Setup and Testing | ⏳ Planned |
+| 6. Results and Discussion | ⏳ Planned |
+| 7. Hardware-related Challenges, Tips & Lessons Learned | ⏳ Planned |
+
+## Notation and conventions
+
+- Coordinate frames follow ROS REP 103: $x$ forward, $y$ left, $z$ up; angles are positive counter-clockwise.
+- A positive steering angle $\delta$ turns the car to the left.
+- SI units throughout (m, s, rad, kg, N).
+
+Figures are in [`figures/`](figures/). Equations are written in LaTeX and rendered by GitHub.

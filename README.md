@@ -4,6 +4,12 @@ Path tracking controllers (LQR, LQG, MPC, MPPI, and others) for the F1TENTH auto
 
 > 🚧 Work in progress: developed as part of a Linear Systems Control course project.
 
+## Documentation
+
+Detailed documentation (vehicle modelling, problem formulation, controller design, testing and results) is in [`docs/`](docs/README.md):
+
+1. [F1TENTH Vehicle Modelling](docs/01_vehicle_modelling.md)
+
 ## Repository Structure
 
 ```
@@ -12,7 +18,8 @@ f1tenth-path-tracking/
 │   ├── models/                 # Vehicle models (linear & nonlinear dynamic bicycle)
 │   ├── controllers/            # Path tracking controllers (LQR, ...)
 │   └── planning/               # Reference paths and tracking errors
-├── experiments/                # Standalone simulation scripts
+├── docs/                       # Documentation (modelling, control design, results)
+├── experiments/                # Standalone simulation and analysis scripts
 ├── paths/                      # Test path CSV files + generator script
 ├── results/                    # Saved run results (created by the ROS node)
 └── ros2_ws/src/
