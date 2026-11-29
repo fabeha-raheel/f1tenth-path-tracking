@@ -24,6 +24,39 @@ def wrap_angle(angle):
     return (np.asarray(angle) + np.pi) % (2.0 * np.pi) - np.pi
 
 
+def load_waypoints(
+    filename: str,
+    columns: tuple[int, int] = (0, 1),
+    delimiter: str = ",",
+    skiprows: int = 0,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Read x, y waypoints from a CSV file (lines starting with ``#`` are ignored).
+
+    The defaults read the first two columns as x and y, which matches the files
+    in ``paths/`` and the centerline files of the F1TENTH racetracks repository
+    (``x_m, y_m, w_tr_right_m, w_tr_left_m``). For raceline files
+    (``s_m; x_m; y_m; ...``) use ``columns=(1, 2)`` and ``delimiter=";"``.
+    """
+    data = np.loadtxt(
+        filename, delimiter=delimiter, comments="#", usecols=columns, skiprows=skiprows, ndmin=2
+    )
+    return data[:, 0], data[:, 1]
+
+
+def looks_closed(x, y) -> bool:
+    """Guess whether waypoints describe a closed loop.
+
+    True if the last point is back at the first one (within two typical point
+    spacings), e.g. a circle, a figure eight or a race track centerline.
+    """
+    x, y = np.asarray(x, dtype=float), np.asarray(y, dtype=float)
+    spacing = np.hypot(np.diff(x), np.diff(y))
+    spacing = spacing[spacing > 1e-9]
+    if spacing.size == 0:
+        return False
+    return bool(np.hypot(x[-1] - x[0], y[-1] - y[0]) <= 2.0 * np.median(spacing))
+
+
 @dataclass(frozen=True)
 class PathPoint:
     """Closest point on the path to a query position."""
@@ -114,29 +147,21 @@ class ReferencePath:
     def from_csv(
         cls,
         filename: str,
-        closed: bool = True,
+        closed: bool | None = None,
         columns: tuple[int, int] = (0, 1),
         delimiter: str = ",",
         skiprows: int = 0,
         **kwargs,
     ) -> ReferencePath:
-        """Load waypoints from a CSV file.
+        """Load a path from a CSV file (see ``load_waypoints`` for the format).
 
-        Lines starting with ``#`` are ignored. The defaults read the first two
-        columns as x and y, which matches the centerline files of the
-        F1TENTH racetracks repository (``x_m, y_m, w_tr_right_m, w_tr_left_m``).
-        For raceline files (``s_m; x_m; y_m; ...``) use ``columns=(1, 2)`` and
-        ``delimiter=";"``.
+        Args:
+            closed: True / False, or None to detect it with ``looks_closed``.
         """
-        data = np.loadtxt(
-            filename,
-            delimiter=delimiter,
-            comments="#",
-            usecols=columns,
-            skiprows=skiprows,
-            ndmin=2,
-        )
-        return cls(data[:, 0], data[:, 1], closed=closed, **kwargs)
+        x, y = load_waypoints(filename, columns, delimiter, skiprows)
+        if closed is None:
+            closed = looks_closed(x, y)
+        return cls(x, y, closed=closed, **kwargs)
 
     @staticmethod
     def _resample(x, y, ds, closed):

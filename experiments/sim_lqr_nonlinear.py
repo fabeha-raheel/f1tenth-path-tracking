@@ -119,12 +119,14 @@ def main():
 
     log = {k: np.asarray(v) for k, v in log.items()}
 
-    # Metrics (skip the first 2 s so the initial offset does not dominate)
-    steady = log["t"] >= 2.0
+    # Metrics (skip the first 2 s, or the first half of a short run, so the
+    # initial offset does not dominate)
+    t_skip = min(2.0, 0.5 * log["t"][-1])
+    steady = log["t"] >= t_skip
     e1, e2, delta = log["e1"][steady], log["e2"][steady], log["delta"]
     print(f"Path: {args.path_file or args.path}, speed {args.speed} m/s, dt {args.dt} s")
-    print(f"  RMS e1 (t >= 2 s): {np.sqrt(np.mean(e1**2)):.4f} m   max |e1|: {np.max(np.abs(e1)):.4f} m")
-    print(f"  RMS e2 (t >= 2 s): {np.sqrt(np.mean(e2**2)):.4f} rad")
+    print(f"  RMS e1 (t >= {t_skip:.1f} s): {np.sqrt(np.mean(e1**2)):.4f} m   max |e1|: {np.max(np.abs(e1)):.4f} m")
+    print(f"  RMS e2 (t >= {t_skip:.1f} s): {np.sqrt(np.mean(e2**2)):.4f} rad")
     print(f"  steering saturated {100 * np.mean(np.abs(delta) >= MAX_STEER - 1e-6):.1f}% of the time")
 
     plot(path, log, args)

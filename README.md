@@ -13,6 +13,7 @@ f1tenth-path-tracking/
 │   ├── controllers/            # Path tracking controllers (LQR, ...)
 │   └── planning/               # Reference paths and tracking errors
 ├── experiments/                # Standalone simulation scripts
+├── paths/                      # Test path CSV files + generator script
 └── ros2_ws/src/
     └── tracking_ros/           # ROS 2 package wrapping the core library
 ```
@@ -127,7 +128,37 @@ python3 experiments/sim_lqr_nonlinear.py --path circle --radius 3.0 --speed 4.0
 
 # Different LQR weights
 python3 experiments/sim_lqr_nonlinear.py --q 50 0 5 0 --r 2.0
+
+# A test path file (see Section 2.1)
+python3 experiments/sim_lqr_nonlinear.py --path-file paths/circle_r1.0m.csv --speed 1.0
 ```
+
+### 2.1 Test Path Files
+
+The `paths/` folder contains ready-made test paths for simulation and hardware. Each path starts at (0, 0) heading along +x, in the **car's start frame** (x forward, y left). With `path_relative:=true` (Section 4.3), the ROS node places the path at the car's pose when it starts, so the car can stand anywhere.
+
+| File | Path |
+|---|---|
+| `straight_1.0m.csv`, `straight_2.0m.csv`, `straight_3.0m.csv`, `straight_5.0m.csv` | Straight line of 1, 2, 3, 5 m (the car stops at the end) |
+| `circle_r1.0m.csv`, `circle_r1.5m.csv`, `circle_r2.0m.csv` | Circle of radius 1.0, 1.5, 2.0 m, turning left |
+| `figure8_r1.0m.csv`, `figure8_r1.5m.csv` | Figure eight with loops of radius 1.0, 1.5 m, left loop first |
+
+Generate other sizes with `paths/generate_path.py`:
+
+```bash
+python3 paths/generate_path.py straight --length 4          # -> paths/straight_4.0m.csv
+python3 paths/generate_path.py circle --radius 2.5          # -> paths/circle_r2.5m.csv
+python3 paths/generate_path.py circle --radius 1.0 --clockwise   # turns right -> paths/circle_r1.0m_cw.csv
+python3 paths/generate_path.py figure8 --radius 2.0         # -> paths/figure8_r2.0m.csv
+python3 paths/generate_path.py straight --length 2.5 --out ~/my_line.csv   # custom output file
+python3 paths/generate_path.py all                          # regenerate the standard set above
+```
+
+Options: `--length` (straight, m), `--radius` (circle / figure eight, m), `--clockwise` (circle), `--ds` (point spacing, default 0.05 m), `--out` (output file).
+
+**File format:** one `x,y` pair in metres per line; lines starting with `#` are comments. Closed paths repeat the first point at the end, which is how they are recognised as loops (`path_closed: auto`). Open paths (straight lines) make the car stop at the end.
+
+> 🛑 **Space needed on hardware:** a circle of radius R needs about 2R + 1 m in each direction from its centre, which lies R to the **left** of the car's start position. A figure eight needs about 2R + 1 m to each side of the start position and 4R + 1 m in total width. For a straight line, leave at least 1–2 m of braking room after the end.
 
 ---
 
@@ -182,6 +213,13 @@ ros2 launch tracking_ros lqr.launch.py platform:=sim path_file:=/absolute/path/t
 
 > ⚠️ The path direction must match the car's heading at the start pose, otherwise the car will try to turn around.
 
+The test paths from `paths/` (Section 2.1) also work in the simulator, placed at the car's start pose:
+
+```bash
+ros2 launch tracking_ros lqr.launch.py platform:=sim \
+    path_file:=$HOME/f1tenth-path-tracking/paths/figure8_r1.5m.csv path_relative:=true
+```
+
 ### 3.5 Change the test scenario
 
 Edit `ros2_ws/src/tracking_ros/config/lqr_sim.yaml` (with `--symlink-install`, no rebuild is needed; just relaunch):
@@ -190,6 +228,7 @@ Edit `ros2_ws/src/tracking_ros/config/lqr_sim.yaml` (with `--symlink-install`, n
 |---|---|
 | `path_type` | `circle`, `figure8` or `straight` (used when no `path_file` is given) |
 | `path_radius`, `path_length` | Size of the synthetic path [m] |
+| `path_closed` | `auto` (loop if the path ends at its start), `true` or `false` |
 | `target_speed` | Constant speed command [m/s] |
 | `control_rate` | Controller rate [Hz] |
 | `q_diag`, `r` | LQR weights |
@@ -252,24 +291,37 @@ Terminal 2: localization (particle filter, with your map loaded)
 ros2 launch particle_filter localize_launch.py
 ```
 
-Terminal 3: LQR node. **Place the car first**: the synthetic path is created at the car's pose when the node starts.
+Terminal 3: LQR node with a test path from `paths/` (Section 2.1). **Place the car first**: the path is placed at the car's pose when the node starts.
 
 ```bash
 source ~/f1tenth-path-tracking/ros2_ws/install/setup.bash
-ros2 launch tracking_ros lqr.launch.py platform:=car
+ros2 launch tracking_ros lqr.launch.py platform:=car \
+    path_file:=$HOME/f1tenth-path-tracking/paths/straight_3.0m.csv path_relative:=true
 ```
 
-Then hold **RB** on the joystick to let the car drive. Release RB to stop.
+Then hold **RB** on the joystick to let the car drive. Release RB to stop. To run another test, stop the node (Ctrl+C), reposition the car and relaunch with a different `path_file`.
+
+Without `path_file`, the node uses the synthetic `path_type` path from `config/lqr_car.yaml`, also placed at the car's start pose.
+
+| Launch argument | Description | Default |
+|---|---|---|
+| `platform` | `sim` or `car` (selects `config/lqr_<platform>.yaml`) | `sim` |
+| `path_file` | CSV waypoint file (absolute path) | empty: synthetic path |
+| `path_relative` | `true`: file is in the car's start frame (files in `paths/`); `false`: file is in the map frame (e.g. a track centerline) | `false` |
 
 > **Open-space test without a map:** set `pose_topic: /odom` in `config/lqr_car.yaml` and skip Terminal 2. The pose then comes from wheel odometry and drifts over time, so keep the runs short.
 
 ### 4.4 Recommended test progression
 
+Use the files in `paths/` with `path_relative:=true`, and set `target_speed` in `config/lqr_car.yaml`:
+
 1. Wheels off the ground: check the steering reacts sensibly to moving the car by hand.
-2. `path_type: straight`, `path_length: 3.0`, `target_speed: 0.5`, then 1.0 m/s.
-3. `path_type: circle`, `path_radius: 1.5`, `target_speed: 1.0`.
-4. `path_type: figure8`.
-5. Increase the speed gradually, or follow a track centerline with `path_file:=...`.
+2. `straight_1.0m.csv`, then `straight_3.0m.csv` at `target_speed: 0.5`, then 1.0 m/s.
+3. `circle_r2.0m.csv`, then `circle_r1.5m.csv` at 1.0 m/s.
+4. `figure8_r1.5m.csv` at 1.0 m/s.
+5. Tighter paths (`circle_r1.0m.csv`, `figure8_r1.0m.csv`) and higher speeds, increased gradually.
+
+> Tight paths at higher speeds need more steering. If the steering command keeps hitting `max_steer` (the 6th value of `/lqr/errors`), the path is too tight for that speed.
 
 ---
 

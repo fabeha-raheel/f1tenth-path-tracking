@@ -3,6 +3,14 @@
 The same node is used in simulation (f1tenth_gym_ros) and on the car; only the
 parameter file changes (see ``config/lqr_sim.yaml`` and ``config/lqr_car.yaml``).
 
+Reference path (one of):
+    * ``path_file`` set, ``path_relative: false``: CSV in the map frame (e.g. a
+      track centerline), used as is.
+    * ``path_file`` set, ``path_relative: true``: CSV in the car's start frame
+      (e.g. the test paths in ``paths/``), placed at the car's pose when the
+      node receives its first pose.
+    * ``path_file`` empty: synthetic ``path_type`` path, placed at the car's pose.
+
 Subscribes:
     <pose_topic>      nav_msgs/Odometry  vehicle pose in the path frame
     <velocity_topic>  nav_msgs/Odometry  body-frame velocities (twist)
@@ -17,12 +25,14 @@ Publishes:
 from __future__ import annotations
 
 import math
+import os
 
 import numpy as np
 import rclpy
 from ackermann_msgs.msg import AckermannDriveStamped
 from geometry_msgs.msg import PoseStamped
 from nav_msgs.msg import Odometry, Path
+from rcl_interfaces.msg import ParameterDescriptor
 from rclpy.node import Node
 from rclpy.qos import DurabilityPolicy, QoSProfile
 from std_msgs.msg import Float64MultiArray
@@ -30,11 +40,25 @@ from std_msgs.msg import Float64MultiArray
 from tracking_core.controllers.lqr import LQRController
 from tracking_core.models.dynamic_bicycle import DynamicBicycleModel, DynamicBicycleParams
 from tracking_core.planning import path_generators
-from tracking_core.planning.reference_path import ReferencePath
+from tracking_core.planning.reference_path import ReferencePath, load_waypoints, looks_closed
 
 
 def yaw_from_quaternion(q) -> float:
     return math.atan2(2.0 * (q.w * q.z + q.x * q.y), 1.0 - 2.0 * (q.y * q.y + q.z * q.z))
+
+
+def parse_closed(value) -> bool | None:
+    """'auto' -> None (detect from the waypoints), 'true'/True -> True, 'false'/False -> False."""
+    if isinstance(value, bool):
+        return value
+    text = str(value).strip().lower()
+    if text == "auto":
+        return None
+    if text in ("true", "1", "yes"):
+        return True
+    if text in ("false", "0", "no"):
+        return False
+    raise ValueError(f"path_closed must be auto, true or false, got '{value}'")
 
 
 class LQRNode(Node):
@@ -47,9 +71,12 @@ class LQRNode(Node):
         self.declare_parameter("velocity_topic", "/ego_racecar/odom")
         self.declare_parameter("drive_topic", "/drive")
         self.declare_parameter("path_frame", "map")
-        # Reference path: a CSV file, or (if empty) a synthetic path placed at the start pose
+        # Reference path (see module docstring)
         self.declare_parameter("path_file", "")
-        self.declare_parameter("path_closed", True)
+        self.declare_parameter("path_relative", False)
+        self.declare_parameter(
+            "path_closed", "auto", ParameterDescriptor(dynamic_typing=True)
+        )  # auto | true | false
         self.declare_parameter("path_type", "circle")  # circle | figure8 | straight
         self.declare_parameter("path_radius", 1.5)
         self.declare_parameter("path_length", 5.0)
@@ -88,16 +115,21 @@ class LQRNode(Node):
             max_steer=gp("max_steer"),
         )
 
-        # ---- State ----
+        # ---- Reference path ----
         self.path: ReferencePath | None = None
+        self.path_file = os.path.expanduser(gp("path_file"))
+        self.path_relative = gp("path_relative")
+        self.path_closed = parse_closed(gp("path_closed"))
+        self.waypoints = None  # raw (x, y) from path_file
+        if self.path_file:
+            self.waypoints = load_waypoints(self.path_file)
+            if not self.path_relative:  # already in the map frame: use as is
+                self._set_path(*self.waypoints, closed=self.path_closed, source=self.path_file)
+
+        # ---- State ----
         self.pose_msg: Odometry | None = None
         self.vel_msg: Odometry | None = None
         self.finished = False
-
-        path_file = gp("path_file")
-        if path_file:
-            self.path = ReferencePath.from_csv(path_file, closed=gp("path_closed"))
-            self.get_logger().info(f"Loaded path from {path_file} ({self.path.length:.1f} m)")
 
         # ---- ROS interfaces ----
         latched = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
@@ -128,21 +160,33 @@ class LQRNode(Node):
     def _vel_cb(self, msg: Odometry) -> None:
         self.vel_msg = msg
 
-    def _make_synthetic_path(self, x0: float, y0: float, yaw0: float) -> None:
-        gp = lambda name: self.get_parameter(name).value  # noqa: E731
-        kind = gp("path_type")
-        if kind == "circle":
-            x, y, closed = path_generators.circle(gp("path_radius"))
-        elif kind == "figure8":
-            x, y, closed = path_generators.figure_eight(gp("path_radius"))
-        elif kind == "straight":
-            x, y, closed = path_generators.straight(gp("path_length"))
-        else:
-            raise ValueError(f"Unknown path_type '{kind}'")
-        x, y = path_generators.transform_to_pose(x, y, x0, y0, yaw0)
+    def _set_path(self, x, y, closed: bool | None, source: str) -> None:
+        if closed is None:
+            closed = looks_closed(x, y)
         self.path = ReferencePath(x, y, closed=closed)
-        self.path.reset_search(0)
-        self.get_logger().info(f"Created {kind} path at the start pose ({self.path.length:.1f} m)")
+        self.path.reset_search(0)  # start tracking from the beginning of the path
+        kind = "closed loop" if closed else "open path"
+        self.get_logger().info(f"Path: {source} ({kind}, {self.path.length:.2f} m)")
+
+    def _make_path_at_pose(self, x0: float, y0: float, yaw0: float) -> None:
+        """Place a start-frame path (relative CSV or synthetic) at the given pose."""
+        if self.waypoints is not None:
+            x, y = self.waypoints
+            closed, source = self.path_closed, f"{self.path_file} (relative to start pose)"
+        else:
+            gp = lambda name: self.get_parameter(name).value  # noqa: E731
+            kind = gp("path_type")
+            if kind == "circle":
+                x, y, closed = path_generators.circle(gp("path_radius"))
+            elif kind == "figure8":
+                x, y, closed = path_generators.figure_eight(gp("path_radius"))
+            elif kind == "straight":
+                x, y, closed = path_generators.straight(gp("path_length"))
+            else:
+                raise ValueError(f"Unknown path_type '{kind}'")
+            source = f"synthetic {kind} at start pose"
+        x, y = path_generators.transform_to_pose(x, y, x0, y0, yaw0)
+        self._set_path(x, y, closed=closed, source=source)
         self._publish_path()
 
     def _publish_path(self) -> None:
@@ -181,7 +225,7 @@ class LQRNode(Node):
         vy = vy + self.cg_offset * r
 
         if self.path is None:
-            self._make_synthetic_path(x, y, yaw)
+            self._make_path_at_pose(x, y, yaw)
 
         err = self.path.tracking_error(x, y, yaw, vx, vy, r)
         if not self.path.closed and err.s >= self.path.length - 0.2:

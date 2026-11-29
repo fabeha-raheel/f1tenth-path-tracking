@@ -9,7 +9,7 @@ lqr_node:
     # Synthetic path placed at the car's start pose (used when path_file is empty).
     # Make sure the map has enough free space around the start pose, or pass a
     # track centerline CSV with the launch argument path_file:=...
-    path_closed: true
+    path_closed: auto        # auto | true | false (auto: loop if the path ends at its start)
     path_type: circle        # circle | figure8 | straight
     path_radius: 1.5         # [m]
     path_length: 5.0         # [m], straight path only

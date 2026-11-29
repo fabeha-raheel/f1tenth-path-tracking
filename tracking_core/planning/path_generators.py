@@ -16,11 +16,15 @@ def straight(length: float = 10.0, ds: float = 0.05):
     return x, np.zeros_like(x), False
 
 
-def circle(radius: float = 1.5, ds: float = 0.05):
-    """Counter-clockwise (left-turning) circle of the given radius [m]."""
+def circle(radius: float = 1.5, ds: float = 0.05, clockwise: bool = False):
+    """Circle of the given radius [m].
+
+    Counter-clockwise (turning left) by default; ``clockwise=True`` turns right.
+    """
     n = max(int(np.ceil(2 * np.pi * radius / ds)), 8)
     th = np.linspace(0.0, 2 * np.pi, n, endpoint=False)
-    return radius * np.sin(th), radius * (1.0 - np.cos(th)), True
+    side = -1.0 if clockwise else 1.0
+    return radius * np.sin(th), side * radius * (1.0 - np.cos(th)), True
 
 
 def figure_eight(radius: float = 1.5, ds: float = 0.05):
