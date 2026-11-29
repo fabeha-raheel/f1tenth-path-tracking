@@ -9,6 +9,8 @@ Path tracking controllers (LQR, LQG, MPC, MPPI, and others) for the F1TENTH auto
 Detailed documentation (vehicle modelling, problem formulation, controller design, testing and results) is in [`docs/`](docs/README.md) and on the **[documentation website](https://fabeha-raheel.github.io/f1tenth-path-tracking/)**:
 
 1. [F1TENTH Vehicle Modelling](docs/01_vehicle_modelling.md)
+2. [Path Tracking Problem Formulation](docs/02_problem_formulation.md)
+3. [Path Tracking Control Approaches](docs/03_control_approaches.md)
 
 ## Repository Structure
 

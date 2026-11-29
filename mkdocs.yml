@@ -13,10 +13,15 @@ repo_url: https://github.com/fabeha-raheel/f1tenth-path-tracking
 repo_name: fabeha-raheel/f1tenth-path-tracking
 edit_uri: edit/main/docs/
 docs_dir: docs
+# Pages are served as <name>.html next to figures/, so the same relative image
+# paths work both on github.com and on the website.
+use_directory_urls: false
 
 nav:
   - Home: README.md
   - 1. Vehicle Modelling: 01_vehicle_modelling.md
+  - 2. Problem Formulation: 02_problem_formulation.md
+  - 3. Control Approaches: 03_control_approaches.md
 
 theme:
   name: material

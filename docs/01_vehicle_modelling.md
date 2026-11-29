@@ -445,4 +445,4 @@ x = plant.step(x, delta=0.1, ax=0.0, dt=0.001)
 
 ---
 
-**Next:** [2. Path Tracking Problem Formulation](02_problem_formulation.md) *(coming next)*
+**Next:** [2. Path Tracking Problem Formulation](02_problem_formulation.md)
