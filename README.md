@@ -14,6 +14,7 @@ f1tenth-path-tracking/
 │   └── planning/               # Reference paths and tracking errors
 ├── experiments/                # Standalone simulation scripts
 ├── paths/                      # Test path CSV files + generator script
+├── results/                    # Saved run results (created by the ROS node)
 └── ros2_ws/src/
     └── tracking_ros/           # ROS 2 package wrapping the core library
 ```
@@ -297,7 +298,17 @@ ros2 launch tracking_ros lqr.launch.py platform:=car \
     path_file:=$HOME/f1tenth-path-tracking/paths/straight_3.0m.csv path_relative:=true
 ```
 
-Then hold **RB** on the joystick to let the car drive. Release RB to stop. To run another test, stop the node (Ctrl+C), reposition the car and relaunch with a different `path_file`.
+Then hold **RB** on the joystick to let the car drive. Release RB to stop at any time.
+
+**Each launch is one run.** The run ends at the end of a straight path, or after `laps` laps of a circle or figure eight. The node then commands zero speed for `stop_duration` (1 s), saves the results (Section 5) and exits, which also ends the launch. To run another test, reposition the car and launch again. Pressing Ctrl+C during a run stops it early; the data recorded so far is still saved.
+
+Example with two laps and a note for the results summary:
+
+```bash
+ros2 launch tracking_ros lqr.launch.py platform:=car \
+    path_file:=$HOME/f1tenth-path-tracking/paths/circle_r1.5m.csv path_relative:=true \
+    laps:=2 description:="bench test, wheels off ground, 1 m/s"
+```
 
 Without `path_file`, the node uses the synthetic `path_type` path from `config/lqr_car.yaml`, also placed at the car's start pose.
 
@@ -306,6 +317,8 @@ Without `path_file`, the node uses the synthetic `path_type` path from `config/l
 | `platform` | `sim` or `car` (selects `config/lqr_<platform>.yaml`) | `sim` |
 | `path_file` | CSV waypoint file (absolute path) | empty: synthetic path |
 | `path_relative` | `true`: file is in the car's start frame (files in `paths/`); `false`: file is in the map frame (e.g. a track centerline) | `false` |
+| `laps` | Laps of a closed path (circle, figure eight) per run | `1` |
+| `description` | Short note saved in the run's `summary.md` and plot title | empty |
 
 To see the path in RViz, set the fixed frame to `odom` and add a **Path** display on `/lqr/path`.
 
@@ -326,6 +339,42 @@ Use the files in `paths/` with `path_relative:=true`, and set `target_speed` in 
 ---
 
 ## 5. Recording and Inspecting Results
+
+### 5.1 Saved run results
+
+After every run (completed or stopped with Ctrl+C), the node logs the odometry, tracking errors and commands of the whole run and saves them in a new folder:
+
+```
+results/<YYYYmmdd-HHMMSS>_lqr_<path name>/
+├── summary.md          # description, settings (path, speed, Q, R, vehicle parameters) and error metrics
+├── trajectory.png      # reference (commanded) vs actual trajectory, e1, e2, steering and speed vs time
+├── data.csv            # one row per control step (50 Hz)
+└── reference_path.csv  # the reference path that was tracked (x, y, yaw, kappa)
+```
+
+The `results/` folder is created in the repository root (change it with `results_dir` in the config). `data.csv` columns:
+
+| Column | Description |
+|---|---|
+| `t` | Time since the start of the run [s] |
+| `x`, `y`, `yaw` | Odometry pose (`base_link`, rear axle on the car) [m, m, rad] |
+| `vx`, `vy`, `yaw_rate` | Odometry velocities [m/s, m/s, rad/s] |
+| `x_cg`, `y_cg` | CG position used for tracking [m] |
+| `s`, `progress` | Arc length on the path, distance travelled along the path [m] |
+| `e1`, `e1_dot`, `e2`, `e2_dot`, `kappa` | Tracking errors and path curvature |
+| `delta`, `speed_cmd` | Steering [rad] and speed [m/s] commands |
+
+In the plot, the grey band marks the stopping phase after the run, when the steering is held at zero and the errors are no longer controlled. The metrics in `summary.md` exclude that phase.
+
+> On the bench (wheels off the ground) the "actual" trajectory is what the wheel odometry *thinks* the car did, so it mainly checks the software and the commands, not the real path following.
+
+Copy a run folder to your computer, e.g.:
+
+```bash
+scp -r <user>@<car-ip>:~/f1tenth-path-tracking/results/<run folder> .
+```
+
+### 5.2 Live topics and rosbags
 
 The node publishes `/lqr/errors` (`std_msgs/Float64MultiArray`) with:
 

@@ -14,6 +14,13 @@ lqr_node:
     path_radius: 1.5         # [m]
     path_length: 5.0         # [m], straight path only
 
+    # Run: the run ends at the end of an open path or after `laps` laps of a
+    # closed path (set with the launch argument laps:=N, default 1); the node
+    # then stops the car, saves the results and exits.
+    stop_duration: 1.0       # [s] zero-speed commands sent after the run
+    save_results: true
+    results_dir: ""          # empty: <repository>/results
+
     target_speed: 1.0        # [m/s]
     control_rate: 50.0       # [Hz]
     q_diag: [10.0, 0.0, 1.0, 0.0]
