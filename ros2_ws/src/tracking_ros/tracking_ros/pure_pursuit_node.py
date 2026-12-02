@@ -45,7 +45,22 @@ class PurePursuitNode(PathTrackingNode):
     def compute_steering(self, state: VehicleState) -> float:
         res = self.controller.compute(self.ctrl_path, state.x_rear, state.y_rear, state.yaw, state.vx)
         self._publish_goal(res.goal_x, res.goal_y)
+        self._last = res
         return res.delta
+
+    def extra_log(self) -> dict:
+        r = getattr(self, "_last", None)
+        if r is None:
+            return {}
+        return {"lookahead": r.lookahead, "goal_x": r.goal_x, "goal_y": r.goal_y,
+                "goal_y_local": r.goal_y_local, "kappa_pursuit": r.kappa}
+
+    def controller_model(self) -> dict:
+        return {"controller": "Pure pursuit", "model": "kinematic bicycle model (rear axle)",
+                "wheelbase": self.wheelbase, "lookahead": self.gp("lookahead"),
+                "lookahead_gain": self.gp("lookahead_gain"), "lookahead_min": self.gp("lookahead_min"),
+                "lookahead_max": self.gp("lookahead_max"),
+                "law": "kappa = 2 y_G / L_d^2, delta = atan(L kappa)"}
 
     def _publish_goal(self, x: float, y: float) -> None:
         m = Marker()

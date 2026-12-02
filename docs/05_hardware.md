@@ -23,6 +23,7 @@ The F1TENTH car is a 1/10-scale autonomous race car built on a remote-control ca
 | 1/10 RC chassis with Ackermann steering | Vehicle; steering servo, brushless motor |
 | VESC motor controller | Speed control of the motor; drives the steering servo; wheel-speed (ERPM) feedback |
 | Onboard computer (NVIDIA Jetson) | Runs ROS 2 and the controllers |
+| IMU (gyroscope) | Measured yaw rate for the LQG's Kalman filter (`sensor_msgs/Imu`) |
 | 2D LiDAR | Range measurements (not used by the path-tracking controllers; needed for map-based localization) |
 | Logitech F710 joystick | Manual driving and the **deadman switches** |
 | LiPo battery | Power for the motor and the electronics |
@@ -42,7 +43,8 @@ The F1TENTH car is a 1/10-scale autonomous race car built on a remote-control ca
 ```mermaid
 flowchart LR
     vesc["VESC<br/>(motor + servo)"] -- "wheel speed,<br/>steering cmd" --> odom["vesc_to_odom"]
-    odom -- "/odom" --> node["controller node<br/>lqr / pure_pursuit / stanley"]
+    odom -- "/odom" --> node
+    imu["IMU"] -- "imu topic (LQG)" --> node["controller node<br/>lqr / lqg / pure_pursuit / stanley"]
     node -- "/drive" --> mux["ackermann_mux"]
     joy["joystick (F710)"] -- "teleop + deadman" --> mux
     mux -- "selected command" --> a2v["ackermann_to_vesc"]
@@ -71,7 +73,7 @@ Consequences:
 - The test paths are placed **relative to the car's start pose** (`path_relative:=true`), so only short-term odometry accuracy matters. Keep runs short (a few metres, one or two laps).
 - The reported "actual" trajectory is the odometry's estimate, not ground truth. Slip and drift are not visible in it. An external reference (floor markings, video) is needed to check the real path.
 - On the bench (wheels off the ground) the odometry still integrates the wheel speed, so bench runs test the software and the commands, not the path tracking.
-- The LQR's error rates $\dot e_1$, $\dot e_2$ are approximate (no $v_y$, kinematic $r$). The geometric controllers use only the pose and are not affected.
+- The LQR's error rates $\dot e_1$, $\dot e_2$ are approximate (no $v_y$, kinematic $r$). The **LQG** estimates them instead, using the IMU gyro's measured yaw rate ([Section 3.4](03_control_approaches.md#34-lqg-controller)). The geometric controllers use only the pose and are not affected.
 - `base_link` is at the rear axle, so `cg_offset` = $l_r$ = 0.17145 m in `config/car.yaml`.
 
 **Later, map-based localization.** For longer runs or map-frame paths, use a localization package such as the F1TENTH [`particle_filter`](https://github.com/f1tenth/particle_filter). It must be installed separately and needs `range_libc` and a map. Set `pose_topic` to its output (e.g. `/pf/pose/odom`) and `path_frame: map`, and keep `velocity_topic: /odom`.
@@ -96,6 +98,13 @@ Consequences:
 - [ ] The commanded steering angle matches the actual wheel angle (servo gain).
 - [ ] `max_steer` in `config/car.yaml` matches the real steering limit. To measure it, drive a slow full-lock circle and measure its diameter $D$: $\delta_{\max} = \arctan(L / (D/2))$.
 - [ ] A 1.0 m/s command gives about 1 m/s (time the car over a measured distance; `speed_to_erpm_gain`).
+
+*IMU (LQG only; settings in `config/lqg.yaml`)*
+
+- [ ] `ros2 topic list | grep -i imu` shows the IMU topic (`sensor_msgs/Imu`); set `imu_topic` (default `/sensors/imu/raw`).
+- [ ] Turning the car **left** by hand gives a **positive** `angular_velocity.z`; otherwise set `imu_yaw_rate_sign: -1.0`.
+- [ ] Units are rad/s: about 1.0 while driving a 1 m circle at 1 m/s. If it is about 57, set `imu_yaw_rate_scale: 0.0174533` (deg/s).
+- [ ] At standstill the value is close to 0. The remaining bias is removed automatically: the LQG node keeps the car still for `settle_time` (1 s) before each run and averages the gyro.
 
 *Odometry and communication*
 
@@ -129,7 +138,7 @@ ros2 launch tracking_ros tracking.launch.py controller:=pure_pursuit platform:=c
     description:="pure pursuit, Ld=0.8, 1.0 m/s, run 1"
 ```
 
-Use `controller:=stanley` or `controller:=lqr` for the other controllers, and `laps:=N` for several laps of a closed path. Then:
+Use `controller:=lqr`, `controller:=lqg` or `controller:=stanley` for the other controllers, and `laps:=N` for several laps of a closed path. Then:
 
 1. Hold **RB**: the car drives the path.
 2. **Each launch is one run.** At the end of a straight path, or after the requested laps, the node stops the car, saves the results and exits, which ends the launch.
@@ -142,15 +151,28 @@ Settings such as `target_speed` and `max_steer` are in `config/car.yaml`; the co
 
 ## 5.6 Test Procedure
 
-**Progression** (all with `path_relative:=true`; increase the difficulty only when the previous step works):
+**Warm-up** (single launches, Section 5.5), before the campaign:
 
 1. Wheels off the ground: check that the steering reacts sensibly when the car is moved by hand.
-2. `straight_1.0m.csv`, then `straight_3.0m.csv`, at 0.5 m/s, then 1.0 m/s.
-3. `circle_r2.0m.csv`, then `circle_r1.5m.csv`, at 1.0 m/s.
-4. `figure8_r1.5m.csv` at 1.0 m/s.
-5. Tighter paths (`circle_r1.0m.csv`, `figure8_r1.0m.csv`) and higher speeds.
+2. `straight_3.0m.csv` at 0.5 m/s, then `circle_r1.0m.csv` at 0.5 m/s, with `controller:=lqr` and then `controller:=lqg`.
 
-Repeat each step for every controller, with the same paths and speeds as in simulation ([Section 4.3](04_simulation.md#43-test-procedure)).
+**Final-report campaign.** 16 experiments, 2 laps each, run by `experiments/run_campaign.py`:
+
+| # | Controller | Path | Speeds [m/s] |
+|---|---|---|---|
+| 1–4 | DBM + LQR | Circle, R = 1.0 m | 0.5, 1.0, 1.5, 2.0 |
+| 5–8 | DBM + LQR | Figure-8, R = 1.0 m | 0.5, 1.0, 1.5, 2.0 |
+| 9–12 | DBM + LQG | Circle, R = 1.0 m | 0.5, 1.0, 1.5, 2.0 |
+| 13–16 | DBM + LQG | Figure-8, R = 1.0 m | 0.5, 1.0, 1.5, 2.0 |
+
+```bash
+python3 experiments/run_campaign.py --campaign final_report          # run / resume
+python3 experiments/run_campaign.py --campaign final_report --list   # progress
+```
+
+For each experiment the runner shows the name, path, speed and the free space needed, and waits for you to place the car and press Enter. It then launches the controller with `target_speed`, `laps:=2`, `run_name` and `results_dir` set, and reports the result (completed, last-lap RMS and max $e_1$). You can repeat an experiment (the earlier attempt is kept in `_previous_attempts/`), skip it, or quit; running the same command again resumes where you stopped. Each experiment is named `<model>_<controller>_<path>_Vx_<speed>mps`, e.g. `DBM_LQG_Figure8_Vx_1.5mps`.
+
+**Why these speeds.** On a circle of radius $R$ the lateral acceleration is $v^2/R$. On the 1.0 m paths this is 0.25 m/s² at 0.5 m/s and 4 m/s² (0.41 g) at 2 m/s. At 3 m/s it would be 9 m/s² (0.92 g), the limit of the tires' grip, and 5 and 7 m/s would need 2.5 g and 5 g. In simulation, the LQR loses the path completely at 5 and 7 m/s (errors of 0.7–4 m, steering saturated almost all the time). In addition, the car starts from standstill, and 5–7 m/s cannot be reached within a 1 m circle.
 
 **Space needed.** A circle of radius $R$ is centred $R$ to the **left** of the start position (to the right for `--clockwise` paths) and needs about $(2R + 1)$ m × $(2R + 1)$ m. A figure eight needs about $(4R + 1)$ m × $(2R + 1)$ m. For a straight line, leave 1–2 m after the end for braking.
 
@@ -160,20 +182,40 @@ Repeat each step for every controller, with the same paths and speeds as in simu
 
 ## 5.7 Results
 
-Each run is saved on the car in `results/<YYYYmmdd-HHMMSS>_<controller>_<path>/`:
+Single launches are saved in `results/<YYYYmmdd-HHMMSS>_<controller>_<path>/`. Campaign runs are saved by controller and path, with the experiment name as folder name and file prefix:
+
+```
+results/final_report/
+├── campaign.json, campaign_log.csv
+├── DBM_LQR/Circle/DBM_LQR_Circle_Vx_1.0mps/DBM_LQR_Circle_Vx_1.0mps_<file>
+├── DBM_LQR/Figure8/...
+├── DBM_LQG/Circle/...
+└── DBM_LQG/Figure8/...
+```
 
 | File | Content |
 |---|---|
-| `summary.md` | Description, settings (path, speed, gains, vehicle parameters), metrics |
-| `trajectory.png` | Reference vs actual (odometry) trajectory; $e_1$, $e_2$, steering and speed vs time |
-| `data.csv` | Odometry, CG errors and commands at every control step |
-| `reference_path.csv` | The path that was tracked |
+| `_summary.md` | Description, settings (path, speed, gains, vehicle parameters), metrics for the full run and each lap |
+| `_trajectory.png` | Reference vs actual (odometry) trajectory; $e_1$, $e_2$, steering, speed and yaw rate vs time |
+| `_estimation.png` | LQG: measured vs estimated states and Kalman filter innovations |
+| `_data.csv` | Odometry, CG errors, commands and controller signals (gains, estimates, innovations) at every step |
+| `_model.json` | Model and design at the target speed: $A$, $B_1$, $B_2$, $A_d$, $B_{1d}$, $B_{2d}$, $Q$, $R$, $P$, $K$, closed-loop poles; LQG also $C$, $W$, $V$, $L$, estimator poles, gyro bias |
+| `_metrics.json` | Experiment metadata and metrics (machine readable) |
+| `_reference_path.csv` | The path that was tracked |
 
-Copy them to a computer with:
+Copy a campaign to a computer with:
 
 ```bash
-scp -r <user>@<car-ip>:~/f1tenth-path-tracking/results/<run folder> .
+scp -r <user>@<car-ip>:~/f1tenth-path-tracking/results/final_report .
 ```
+
+**Comparison tables and figures** (CSV and PNG) for the report are generated from the campaign folder:
+
+```bash
+python3 experiments/comparative_results_generation.py results/final_report
+```
+
+This writes per-run and per-lap metric tables, path+speed × controller tables, the LQG-vs-LQR change in %, Kalman filter statistics, metrics-vs-speed figures, trajectory overlays, time series of $e_1$, $e_2$, steering and speed, and LQG estimation figures to `results/final_report/comparison/`. See the [README](https://github.com/fabeha-raheel/f1tenth-path-tracking#7-comparative-results-tables-and-figures-for-the-report) for the full list.
 
 The hardware results are discussed in Section 6, and practical issues met during testing in Section 7.
 

@@ -7,7 +7,7 @@
 #   mkdocs serve          # then open http://127.0.0.1:8000
 
 site_name: F1TENTH Path Tracking Control
-site_description: Path tracking control (LQR, LQG, MPC, MPPI) for the F1TENTH platform
+site_description: Path tracking control (LQR, LQG) for the F1TENTH platform
 site_url: https://fabeha-raheel.github.io/f1tenth-path-tracking/
 repo_url: https://github.com/fabeha-raheel/f1tenth-path-tracking
 repo_name: fabeha-raheel/f1tenth-path-tracking

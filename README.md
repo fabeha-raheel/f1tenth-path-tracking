@@ -1,6 +1,6 @@
 # F1TENTH Path Tracking Control
 
-Path tracking controllers (LQR, LQG, MPC, MPPI, and others) for the F1TENTH autonomous racing platform, tested both in simulation and on hardware.
+Path tracking control for the F1TENTH autonomous racing platform: LQR and LQG on the dynamic bicycle model, with pure pursuit and Stanley (kinematic model) as baselines, tested in simulation and on hardware.
 
 > 🚧 Work in progress: developed as part of a Linear Systems Control course project.
 
@@ -34,12 +34,12 @@ f1tenth-path-tracking/
 
 | Controller | Status | Core library | ROS 2 node |
 |---|---|---|---|
-| Pure pursuit (F1TENTH Lab 5) | ✅ Implemented | `tracking_core/controllers/pure_pursuit.py` | `pure_pursuit_node` |
-| Stanley | ✅ Implemented | `tracking_core/controllers/stanley.py` | `stanley_node` |
-| LQR (discrete, gain-scheduled, with curvature feedforward) | ✅ Implemented | `tracking_core/controllers/lqr.py` | `lqr_node` |
-| LQG | ⏳ Planned | | |
-| MPC | ⏳ Planned | | |
-| MPPI | ⏳ Planned | | |
+| LQR on the dynamic bicycle model (DBM): discrete, gain-scheduled, curvature feedforward | ✅ Implemented | `tracking_core/controllers/lqr.py` | `lqr_node` |
+| LQG on the DBM: Kalman filter (odometry + IMU gyro) + LQR | ✅ Implemented | `tracking_core/controllers/lqg.py` | `lqg_node` |
+| Pure pursuit (F1TENTH Lab 5), kinematic model (KBM) baseline | ✅ Implemented | `tracking_core/controllers/pure_pursuit.py` | `pure_pursuit_node` |
+| Stanley, KBM baseline | ✅ Implemented | `tracking_core/controllers/stanley.py` | `stanley_node` |
+
+**Final-report experiments:** run them with `experiments/run_campaign.py` (Section 6) and generate the comparison tables and figures with `experiments/comparative_results_generation.py` (Section 7).
 
 ---
 
@@ -66,7 +66,7 @@ Alternatively, inside a virtual environment: `pip install -r requirements.txt`.
 ### 1.3 ROS 2 dependencies
 
 ```bash
-sudo apt install ros-jazzy-ackermann-msgs ros-jazzy-visualization-msgs
+sudo apt install ros-jazzy-ackermann-msgs ros-jazzy-visualization-msgs ros-jazzy-sensor-msgs
 ```
 
 ### 1.4 Make `tracking_core` importable
@@ -96,7 +96,7 @@ source install/setup.bash
 Check that the nodes are available:
 
 ```bash
-ros2 pkg executables tracking_ros   # should list: lqr_node, pure_pursuit_node, stanley_node
+ros2 pkg executables tracking_ros   # should list: lqg_node, lqr_node, pure_pursuit_node, stanley_node
 ```
 
 > Source `ros2_ws/install/setup.bash` in every new terminal that runs a node.
@@ -221,7 +221,7 @@ source ~/sim_ws/install/setup.bash
 ros2 launch f1tenth_gym_ros gym_bridge_launch.py
 ```
 
-Terminal 2: a controller node (synthetic path from `config/sim.yaml`, placed at the car's start pose). Choose `controller:=lqr`, `pure_pursuit` or `stanley`:
+Terminal 2: a controller node (synthetic path from `config/sim.yaml`, placed at the car's start pose). Choose `controller:=lqr`, `lqg`, `pure_pursuit` or `stanley`:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -271,6 +271,7 @@ Parameters come from two files in `ros2_ws/src/tracking_ros/config/` (with `--sy
 | Controller file | Parameters |
 |---|---|
 | `lqr.yaml` | `q_diag` (diag(Q) for `[e1, ė1, e2, ė2]`), `r`, `min_speed` (gain scheduling) |
+| `lqg.yaml` | LQR weights as above, Kalman filter `w_diag`, `v_diag`, IMU settings (`use_imu`, `imu_topic`, `imu_yaw_rate_sign`, `imu_yaw_rate_scale`, `imu_calibrate_bias`), `settle_time` |
 | `pure_pursuit.yaml` | `lookahead` [m], `lookahead_gain` [s], `lookahead_min`, `lookahead_max` [m] |
 | `stanley.yaml` | `k` (cross-track gain) [1/s], `k_soft` (softening speed) [m/s] |
 
@@ -317,6 +318,12 @@ Repeat Section 1 on the car's computer (clone, Python dependencies, `PYTHONPATH`
 - [ ] Pushing the car forward by hand by ~1 m increases `pose.pose.position.x` on `/odom` by ~1 m.
 - [ ] `ros2 topic hz /odom` shows a steady rate (the node runs at 50 Hz and uses the latest message).
 - [ ] `ros2 topic info /drive` shows `ackermann_mux` as a subscriber.
+
+**IMU (LQG only)** — set the results in `config/lqg.yaml`
+- [ ] `ros2 topic list | grep -i imu` shows the IMU topic (`sensor_msgs/Imu`); set `imu_topic`.
+- [ ] Turning the car **left** by hand gives a **positive** `angular_velocity.z` (`ros2 topic echo <imu_topic> --field angular_velocity.z`); otherwise set `imu_yaw_rate_sign: -1.0`.
+- [ ] Units are rad/s: while driving a 1 m circle at 1 m/s the value is about 1.0. If it is about 57, the driver publishes deg/s: set `imu_yaw_rate_scale: 0.0174533`.
+- [ ] At standstill the value is close to 0 (the remaining bias is calibrated automatically during the 1 s settling phase before each LQG run).
 - [ ] During a run, `ros2 topic hz /drive` stays at about 50 Hz.
 
 ### 4.3 Run
@@ -327,7 +334,7 @@ Terminal 1: car drivers (VESC, LiDAR, joystick, mux)
 ros2 launch f1tenth_stack bringup_launch.py
 ```
 
-Terminal 2: a controller node with a test path from `paths/` (Section 2.1). **Place the car first**: the path is placed at the car's pose when the node starts. Choose `controller:=lqr`, `pure_pursuit` or `stanley`:
+Terminal 2: a controller node with a test path from `paths/` (Section 2.1). **Place the car first**: the path is placed at the car's pose when the node starts. Choose `controller:=lqr`, `lqg`, `pure_pursuit` or `stanley`:
 
 ```bash
 source ~/f1tenth-path-tracking/ros2_ws/install/setup.bash
@@ -351,12 +358,15 @@ Without `path_file`, the node uses the synthetic `path_type` path from `config/c
 
 | Launch argument | Description | Default |
 |---|---|---|
-| `controller` | `lqr`, `pure_pursuit` or `stanley` | `lqr` |
+| `controller` | `lqr`, `lqg`, `pure_pursuit` or `stanley` | `lqr` |
 | `platform` | `sim` or `car` (selects `config/<platform>.yaml`) | `sim` |
 | `path_file` | CSV waypoint file (absolute path) | empty: synthetic path |
 | `path_relative` | `true`: file is in the car's start frame (files in `paths/`); `false`: file is in the map frame (e.g. a track centerline) | `false` |
 | `laps` | Laps of a closed path (circle, figure eight) per run | `1` |
 | `description` | Short note saved in the run's `summary.md` and plot title | empty |
+| `target_speed` | Speed [m/s] for this run | empty: `target_speed` from the config |
+| `run_name` | Run folder name and file prefix | empty: `<time>_<controller>_<path>` |
+| `results_dir` | Parent folder of the run | empty: `results/` |
 
 To see the path in RViz, set the fixed frame to `odom` and add a **Path** display on `/<controller>/path` (and a **Marker** on `/pure_pursuit/goal` for pure pursuit).
 
@@ -380,15 +390,21 @@ Use the files in `paths/` with `path_relative:=true`, and set `target_speed` in 
 
 ### 5.1 Saved run results
 
-After every run (completed or stopped with Ctrl+C), the controller node logs the odometry, tracking errors and commands of the whole run and saves them in a new folder:
+After every run (completed or stopped with Ctrl+C), the controller node logs the odometry, tracking errors, commands and controller signals of the whole run and saves them in a new folder (`results/<YYYYmmdd-HHMMSS>_<controller>_<path name>/`, or `<results_dir>/<run_name>/` with every file prefixed by the run name, as in the experiment campaign):
 
 ```
-results/<YYYYmmdd-HHMMSS>_<controller>_<path name>/
-├── summary.md          # description, settings (path, speed, controller gains, vehicle parameters) and error metrics
-├── trajectory.png      # reference (commanded) vs actual trajectory, e1, e2, steering and speed vs time
-├── data.csv            # one row per control step (50 Hz)
-└── reference_path.csv  # the reference path that was tracked (x, y, yaw, kappa)
+<run>/
+├── <run>_summary.md          # description, settings, metrics for the full run and for each lap
+├── <run>_trajectory.png      # reference (commanded) vs actual trajectory, e1, e2, steering, speed, yaw rate
+├── <run>_estimation.png      # LQG only: measured vs estimated states, Kalman filter innovations
+├── <run>_data.csv            # one row per control step (50 Hz)
+├── <run>_model.json          # model and design at the target speed: A, B1, B2, Ad, B1d, B2d, Q, R, P, K, poles
+│                             #   (LQG also: C, W, V, steady-state Kalman gain L, estimator poles, gyro bias)
+├── <run>_metrics.json        # experiment metadata + metrics (used by the comparison script)
+└── <run>_reference_path.csv  # the reference path that was tracked (x, y, yaw, kappa)
 ```
+
+Without a run name the files have no prefix.
 
 The `results/` folder is created in the repository root (change it with `results_dir` in the config). `data.csv` columns:
 
@@ -401,6 +417,11 @@ The `results/` folder is created in the repository root (change it with `results
 | `s`, `progress` | Arc length on the path, distance travelled along the path [m] |
 | `e1`, `e1_dot`, `e2`, `e2_dot`, `kappa` | Tracking errors and path curvature |
 | `delta`, `speed_cmd` | Steering [rad] and speed [m/s] commands |
+| LQR / LQG: `K1`..`K4`, `delta_fb`, `delta_ff` | Gain used at this step (gain scheduling), feedback and feedforward steering |
+| LQG: `r_imu`, `e1_meas`, `e2_meas`, `e2_dot_meas` | Measurements used by the Kalman filter (gyro bias removed) |
+| LQG: `e1_hat`, `e1_dot_hat`, `e2_hat`, `e2_dot_hat` | Estimated error state |
+| LQG: `innov_e1`, `innov_e2`, `innov_e2_dot`, `P11`..`P44` | Innovations and estimate variances |
+| Pure pursuit: `lookahead`, `goal_x`, `goal_y`, `goal_y_local`, `kappa_pursuit`; Stanley: `e_fa`, `e_psi`, `heading_term`, `crosstrack_term` | Controller diagnostics |
 
 In the plot, the grey band marks the stopping phase after the run, when the steering is held at zero and the errors are no longer controlled. The metrics in `summary.md` exclude that phase.
 
@@ -441,6 +462,87 @@ ros2 bag record -o stanley_car_run1 /stanley/errors /stanley/path /odom /drive
 > Bag files are excluded by `.gitignore`. Share large recordings via GitHub Releases.
 
 **Sign conventions:** `e1 > 0` when the car is left of the path, `kappa > 0` for left turns, positive steering turns left. With the car left of the path, the steering command should be negative.
+
+---
+
+## 6. Experiment Campaign (final report)
+
+`experiments/run_campaign.py` runs a whole series of experiments with one command. The default campaign is the final-report test matrix: **LQR and LQG** on the dynamic bicycle model, on the **1.0 m circle** and **1.0 m figure-8**, at **0.5, 1.0, 1.5 and 2.0 m/s**, **2 laps** each, in this order:
+
+| # | Experiments |
+|---|---|
+| 1–4 | `DBM_LQR_Circle_Vx_0.5mps` … `DBM_LQR_Circle_Vx_2.0mps` |
+| 5–8 | `DBM_LQR_Figure8_Vx_0.5mps` … `DBM_LQR_Figure8_Vx_2.0mps` |
+| 9–12 | `DBM_LQG_Circle_Vx_0.5mps` … `DBM_LQG_Circle_Vx_2.0mps` |
+| 13–16 | `DBM_LQG_Figure8_Vx_0.5mps` … `DBM_LQG_Figure8_Vx_2.0mps` |
+
+> Speeds above about 2 m/s are not feasible on a 1.0 m radius: the lateral acceleration $v^2/R$ exceeds the tire friction (about 1 g) above ~3 m/s, and the car cannot reach 5–7 m/s within the test area (see docs Section 5.6).
+
+Before starting: do the pre-test checklist (Section 4.2, including the IMU checks), start the car drivers (`ros2 launch f1tenth_stack bringup_launch.py`), and in a second terminal:
+
+```bash
+cd ~/f1tenth-path-tracking
+source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash
+python3 experiments/run_campaign.py --campaign final_report
+```
+
+For every experiment the runner shows the name, path, speed and space needed, waits for you to place the car and press Enter, launches the controller, and checks the result after the 2 laps. Then:
+
+- **Enter**: next experiment; **r**: repeat it (the previous attempt is kept in `_previous_attempts/`); **q**: quit.
+- Hold **RB** to drive; release RB to stop. Ctrl+C aborts a run (its data is still saved; it is marked "incomplete" and offered again).
+- **Resume** any time with the same command: completed experiments are skipped.
+
+```bash
+python3 experiments/run_campaign.py --campaign final_report --list                                   # progress
+python3 experiments/run_campaign.py --campaign final_report --only DBM_LQG_Circle_Vx_1.5mps --redo  # repeat one
+python3 experiments/run_campaign.py --campaign final_report --dry-run                                # show the commands
+python3 experiments/run_campaign.py --campaign final_report --note "lab floor, battery 2"            # note in every run
+python3 experiments/run_campaign.py --campaign sim_check --platform sim --yes                       # simulator, no prompts
+python3 experiments/run_campaign.py --campaign kbm --controllers pure_pursuit stanley               # kinematic baselines
+```
+
+Other options: `--speeds`, `--paths`, `--radius`, `--laps`, `--results-root`. Results are organized as:
+
+```
+results/final_report/
+├── campaign.json                 # campaign settings (+ git commit)
+├── campaign_log.csv              # one line per attempt: status, laps, last-lap RMS / max e1, RMS e2
+├── DBM_LQR/
+│   ├── Circle/DBM_LQR_Circle_Vx_0.5mps/DBM_LQR_Circle_Vx_0.5mps_data.csv (+ _model.json, _trajectory.png, ...)
+│   └── Figure8/...
+├── DBM_LQG/
+│   ├── Circle/...                # LQG runs also contain _estimation.png
+│   └── Figure8/...
+└── _previous_attempts/           # earlier attempts of repeated experiments
+```
+
+## 7. Comparative Results (tables and figures for the report)
+
+After the experiments, generate the comparison tables (CSV) and figures (PNG):
+
+```bash
+python3 experiments/comparative_results_generation.py results/final_report
+# several folders, a chosen output folder and segment:
+python3 experiments/comparative_results_generation.py results/final_report/DBM_LQR results/final_report/DBM_LQG \
+    --out results/final_report/comparison --segment last
+```
+
+It searches the given folders for runs, recomputes all metrics from the logged data and writes to `<out>/` (default `<first folder>/comparison/`):
+
+| Output | Content |
+|---|---|
+| `tables/runs_overview.csv` | Every run found: controller, path, speed, status, folder |
+| `tables/metrics_all_runs.csv` | All metrics of every run, full run and each lap (SI units) |
+| `tables/comparison_<segment>.csv` | Main metrics per path / speed / controller (cm, deg) |
+| `tables/table_<metric>.csv` | One metric as a path+speed × controller table (RMS / max e1, RMS e2, steering rate, saturation, speed error) |
+| `tables/lqg_vs_lqr_<segment>.csv` | Change of LQG relative to LQR [%] (negative = LQG better) |
+| `tables/lqg_estimation.csv` | Kalman filter statistics: innovations, estimate vs measurement, ė1 estimate vs odometry |
+| `figures/metrics_vs_speed.png` (+ one figure per metric) | RMS / max lateral error, RMS heading error, steering rate, speed tracking vs speed |
+| `figures/trajectories_<Path>.png` | Reference vs actual trajectories of all controllers, one panel per speed |
+| `figures/lateral_error_<Path>.png`, `heading_error_…`, `steering_…`, `speed_…` | Time series vs distance along the path |
+| `figures/lqg_estimation_<Path>.png` | LQG measured vs estimated states per speed |
+
+`--segment` selects the data used for the tables and metric figures: `last` (default: the last lap, without the start from standstill), `full`, or `lap1`, `lap2`, ….
 
 ---
 

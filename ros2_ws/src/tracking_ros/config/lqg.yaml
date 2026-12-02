@@ -1,0 +1,23 @@
+# LQG controller parameters (docs Section 3.4): Kalman filter + LQR, for simulation and the car.
+/**:
+  ros__parameters:
+    # LQR part (same meaning as in lqr.yaml)
+    q_diag: [10.0, 0.0, 1.0, 0.0]   # Q = diag(q) for [e1, e1_dot, e2, e2_dot]
+    r: 1.0                          # steering weight R
+    min_speed: 0.5                  # [m/s] minimum speed for the model / gain
+
+    # Kalman filter
+    w_diag: [1.0e-6, 1.0e-3, 1.0e-6, 1.0e-2]   # process noise diag(W) for [e1, e1_dot, e2, e2_dot], per step
+    v_diag: [1.0e-4, 1.0e-4, 2.5e-3]           # measurement noise diag(V) for [e1 (m), e2 (rad), e2_dot (rad/s)]
+                                               # (std. dev. 1 cm, 0.01 rad, 0.05 rad/s)
+
+    # IMU gyro (yaw rate). Check on the car before the experiments (docs Section 5.4):
+    #   ros2 topic list | grep -i imu        -> topic name
+    #   turn the car left by hand            -> angular_velocity.z must be POSITIVE (else sign -1)
+    #   drive a 1 m circle at 1 m/s          -> about 1 rad/s (if about 57: deg/s, scale 0.0174533)
+    use_imu: true
+    imu_topic: /sensors/imu/raw
+    imu_yaw_rate_sign: 1.0
+    imu_yaw_rate_scale: 1.0
+    imu_calibrate_bias: true
+    settle_time: 1.0            # [s] standing still before the run: gyro bias calibration

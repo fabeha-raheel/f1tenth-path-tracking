@@ -36,10 +36,23 @@ Feedforward:
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+
 import numpy as np
 from scipy.linalg import solve_discrete_are
 
 from tracking_core.models.dynamic_bicycle import DynamicBicycleModel
+
+
+@dataclass(frozen=True)
+class LQRResult:
+    """Steering command and diagnostics of one LQR step."""
+
+    delta: float      # steering command (saturated) [rad]
+    delta_fb: float   # feedback part -K x [rad]
+    delta_ff: float   # feedforward part [rad]
+    K: np.ndarray     # gain used, shape (4,)
+    vx_gain: float    # speed used for the gain (>= min_speed) [m/s]
 
 
 class LQRController:
@@ -97,22 +110,44 @@ class LQRController:
             - p.lr * kappa * k3
         )
 
-    def compute_steering(self, x: np.ndarray, vx: float, kappa: float) -> float:
-        """Steering command [rad].
+    def compute(self, x: np.ndarray, vx: float, kappa: float) -> LQRResult:
+        """One LQR step with diagnostics (feedback / feedforward parts, gain used).
 
         Args:
             x:     Error state ``[e1, e1_dot, e2, e2_dot]``.
             vx:    Current longitudinal speed [m/s].
             kappa: Curvature of the reference path at the closest point [1/m]
                    (positive for a left turn).
-
-        Returns:
-            Steering angle ``delta`` [rad], saturated to ``max_steer`` if set.
         """
         vx = max(vx, self.min_speed)
         K = self.compute_gain(vx)
         x = np.asarray(x, dtype=float).reshape(4, 1)
-        delta = float(-(K @ x)[0, 0]) + self.feedforward(K, vx, kappa)
+        delta_fb = float(-(K @ x)[0, 0])
+        delta_ff = self.feedforward(K, vx, kappa)
+        delta = delta_fb + delta_ff
         if self.max_steer is not None:
             delta = float(np.clip(delta, -self.max_steer, self.max_steer))
-        return delta
+        return LQRResult(delta=delta, delta_fb=delta_fb, delta_ff=delta_ff, K=K.ravel().copy(), vx_gain=vx)
+
+    def compute_steering(self, x: np.ndarray, vx: float, kappa: float) -> float:
+        """Steering command [rad], saturated to ``max_steer`` if set (see ``compute``)."""
+        return self.compute(x, vx, kappa).delta
+
+    def design(self, vx: float) -> dict:
+        """Model and design matrices at speed ``vx`` (for documentation / logging).
+
+        Returns a dict of numpy arrays: continuous ``A, B1, B2``, discrete
+        ``Ad, B1d, B2d``, ``Q, R``, Riccati solution ``P``, gain ``K`` and the
+        closed-loop eigenvalues of ``Ad - B1d K``.
+        """
+        vx = max(vx, self.min_speed)
+        A, B1, B2 = self.model.error_matrices(vx)
+        Ad, Bd = self.model.discretize(A, np.hstack([B1, B2]), self.dt)
+        B1d, B2d = Bd[:, :1], Bd[:, 1:]
+        P = solve_discrete_are(Ad, B1d, self.Q, self.R)
+        K = np.linalg.solve(self.R + B1d.T @ P @ B1d, B1d.T @ P @ Ad)
+        return {
+            "vx": vx, "dt": self.dt, "A": A, "B1": B1, "B2": B2, "Ad": Ad, "B1d": B1d, "B2d": B2d,
+            "Q": self.Q, "R": self.R, "P": P, "K": K,
+            "closed_loop_eigenvalues": np.linalg.eigvals(Ad - B1d @ K),
+        }

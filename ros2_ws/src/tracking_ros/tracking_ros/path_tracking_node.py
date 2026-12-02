@@ -11,9 +11,15 @@
   a closed path; the car is then stopped, the results are saved (see
   ``run_logger.py``) and the node exits.
 
+Run phases: waiting (no odometry yet) -> settling (optional, ``settle_time`` s of
+zero-speed commands, e.g. for the LQG's gyro bias calibration) -> running ->
+stopping -> done (or aborted, if the controller reports it is not ready).
+
 A controller node subclasses it and implements ``setup_controller()``,
-``compute_steering()`` and ``controller_info()`` (see ``lqr_node.py``,
-``pure_pursuit_node.py`` and ``stanley_node.py``).
+``compute_steering()`` and ``controller_info()``, and optionally
+``extra_log()``, ``controller_model()``, ``extra_plots()``, ``settle_sample()``
+and ``ready()`` (see ``lqr_node.py``, ``lqg_node.py``, ``pure_pursuit_node.py``
+and ``stanley_node.py``).
 
 Reference path (one of):
     * ``path_file`` set, ``path_relative: false``: CSV in the pose frame (e.g. a
@@ -130,6 +136,8 @@ class PathTrackingNode(Node):
         self.declare_parameter("save_results", True)
         self.declare_parameter("results_dir", "")
         self.declare_parameter("description", "")
+        self.declare_parameter("run_name", "")         # names the run folder and prefixes its files
+        self.declare_parameter("settle_time", 0.0)     # [s] zero-speed phase before the run
         self.declare_parameter("target_speed", 1.0)
         self.declare_parameter("control_rate", 50.0)
         self.declare_parameter("max_steer", 0.4189)
@@ -153,6 +161,7 @@ class PathTrackingNode(Node):
         self.path_frame = gp("path_frame")
         self.laps = max(int(gp("laps")), 1)
         self.stop_duration = gp("stop_duration")
+        self.settle_time = max(float(gp("settle_time")), 0.0)
 
         # ---- Controller (subclass) ----
         self.setup_controller()
@@ -173,10 +182,11 @@ class PathTrackingNode(Node):
             if not self.path_relative:
                 self._set_path(*self.waypoints, closed=self.path_closed, source=self.path_file)
 
-        # ---- Run state: waiting -> running -> stopping -> done ----
+        # ---- Run state: waiting -> settling -> running -> stopping -> done ----
         self.state = "waiting"
         self.end_reason = ""
         self.t0: float | None = None
+        self.settle_start: float | None = None
         self.stop_time: float | None = None
         self.s_prev: float | None = None
         self.progress = 0.0
@@ -216,6 +226,25 @@ class PathTrackingNode(Node):
     def controller_info(self) -> dict:
         """Controller settings shown in the results summary."""
         return {}
+
+    def extra_log(self) -> dict:
+        """Controller-specific values logged at the current step (extra CSV columns)."""
+        return {}
+
+    def controller_model(self) -> dict | None:
+        """Model and controller design (matrices, gains) saved as <run>_model.json."""
+        return None
+
+    def extra_plots(self):
+        """Optional callable f(col, out_dir, prefix, info) -> [(file, description)] for extra plots."""
+        return None
+
+    def settle_sample(self, state: VehicleState) -> None:
+        """Called at every step of the settling phase (car stationary), e.g. to calibrate sensors."""
+
+    def ready(self) -> tuple[bool, str]:
+        """Called at the end of the settling phase; return (False, reason) to abort the run."""
+        return True, ""
 
     # ------------------------------------------------------------------
     # Helpers
@@ -329,10 +358,32 @@ class PathTrackingNode(Node):
         if self.state == "waiting":
             if self.path is None:
                 self._make_path_at_pose(x_cg, y_cg, yaw)
-            self.state = "running"
+            self.settle_start = now
+            self.state = "settling" if self.settle_time > 0 else "running"
+            if self.state == "settling":
+                self.get_logger().info(f"Settling for {self.settle_time:.1f} s (keep the car still)...")
             self.t0 = now
 
         err = self.path.tracking_error(x_cg, y_cg, yaw, vx, vy_cg, r)
+        state = VehicleState(x_cg, y_cg, x_rear, y_rear, yaw, vx, vy_cg, r, err)
+
+        if self.state == "settling":
+            self.settle_sample(state)
+            self._publish_drive(0.0, 0.0)
+            if now - self.settle_start < self.settle_time:
+                return
+            ok, reason = self.ready()
+            if not ok:
+                self.get_logger().error(f"Run aborted: {reason}")
+                self.end_reason = f"aborted: {reason}"
+                self.state = "done"
+                return
+            self.state = "running"
+            self.t0 = now
+            if self.path.closed:
+                self.path.reset_search(0)
+            self.s_prev = None
+
         self._update_progress(err.s)
 
         if self.state == "running" and self._run_complete(err.s):
@@ -349,7 +400,6 @@ class PathTrackingNode(Node):
             if now - self.stop_time >= self.stop_duration:
                 self.state = "done"  # run() saves the results and exits
         else:
-            state = VehicleState(x_cg, y_cg, x_rear, y_rear, yaw, vx, vy_cg, r, err)
             delta = float(self.compute_steering(state))
             if self.max_steer is not None:
                 delta = min(max(delta, -self.max_steer), self.max_steer)
@@ -359,12 +409,14 @@ class PathTrackingNode(Node):
         self.err_pub.publish(
             Float64MultiArray(data=[err.e1, err.e1_dot, err.e2, err.e2_dot, err.kappa, delta, vx])
         )
+        # controller-specific columns only while the controller runs (empty = NaN when stopping)
+        extra = self.extra_log() if self.state == "running" else {}
         self.run_log.log(
             t=now - self.t0, x=pose.position.x, y=pose.position.y, yaw=yaw,
             vx=vx, vy=vy_raw, yaw_rate=r, x_cg=x_cg, y_cg=y_cg,
             s=err.s, progress=self.progress,
             e1=err.e1, e1_dot=err.e1_dot, e2=err.e2, e2_dot=err.e2_dot, kappa=err.kappa,
-            delta=delta, speed_cmd=speed,
+            delta=delta, speed_cmd=speed, **extra,
         )
 
     # ------------------------------------------------------------------
@@ -385,13 +437,20 @@ class PathTrackingNode(Node):
             self.end_reason = "interrupted before completion"
 
         path_name = FsPath(self.path_file).stem if self.path_file else gp("path_type")
-        name = f"{self.PREFIX}_{path_name}"
-        results_dir = gp("results_dir") or str(REPO_ROOT / "results")
+        run_name = gp("run_name").strip()
+        name = run_name or f"{self.PREFIX}_{path_name}"
+        results_dir = FsPath(gp("results_dir") or str(REPO_ROOT / "results")).expanduser()
+        if run_name:
+            out_dir, prefix = results_dir / run_name, f"{run_name}_"
+        else:
+            out_dir = results_dir / f"{datetime.datetime.now().strftime('%Y%m%d-%H%M%S')}_{name}"
+            prefix = ""
+        now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         info = {
             "Run name": name,
             "Description": gp("description"),
             "Controller": self.CONTROLLER_NAME,
-            "Date": datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+            "Date": now_str,
             "Platform": gp("platform") or "(not set)",
             "Run ended": self.end_reason,
             "Path": self.path_source,
@@ -409,7 +468,27 @@ class PathTrackingNode(Node):
             ),
             "max_steer": self.max_steer,
         }
-        out = self.run_log.save(results_dir, name, self.path, info)
+        metadata = {
+            "run_name": name,
+            "controller": self.PREFIX,
+            "controller_name": self.CONTROLLER_NAME,
+            "description": gp("description"),
+            "date": now_str,
+            "platform": gp("platform"),
+            "run_ended": self.end_reason,
+            "path_file": self.path_file,
+            "path_name": path_name,
+            "path_closed": bool(self.path.closed),
+            "path_length_m": float(self.path.length),
+            "laps": self.laps,
+            "target_speed_mps": float(self.target_speed),
+            "dt": float(self.dt),
+            "max_steer_rad": self.max_steer,
+            "vehicle": {k: float(gp(k)) for k in ("m", "iz", "lf", "lr", "c_af", "c_ar")},
+            "cg_offset_m": float(self.cg_offset),
+        }
+        model = self.controller_model()
+        out = self.run_log.save(out_dir, prefix, self.path, info, metadata, model, self.extra_plots())
         self.get_logger().info(f"Results saved to {out}")
 
 

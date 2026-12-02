@@ -89,7 +89,7 @@ Path: figure8 (closed, 1 lap(s)), speed 1.0 m/s, initial offset 0.3 m  (metrics 
 
 ```mermaid
 flowchart LR
-    gym["f1tenth_gym_ros<br/>(gym_bridge)"] -- "/ego_racecar/odom<br/>nav_msgs/Odometry" --> node["controller node<br/>lqr_node / pure_pursuit_node / stanley_node"]
+    gym["f1tenth_gym_ros<br/>(gym_bridge)"] -- "/ego_racecar/odom<br/>nav_msgs/Odometry" --> node["controller node<br/>lqr_node / lqg_node / pure_pursuit_node / stanley_node"]
     node -- "/drive<br/>AckermannDriveStamped" --> gym
     node -- "path, errors, goal markers" --> rviz["RViz / rosbag"]
     node -- "results folder" --> files["summary.md, trajectory.png,<br/>data.csv"]
@@ -134,7 +134,7 @@ ros2 launch tracking_ros tracking.launch.py controller:=lqr path_file:=/absolute
 
 | Launch argument | Description | Default |
 |---|---|---|
-| `controller` | `lqr`, `pure_pursuit` or `stanley` | `lqr` |
+| `controller` | `lqr`, `lqg`, `pure_pursuit` or `stanley` | `lqr` |
 | `platform` | `sim` or `car` | `sim` |
 | `path_file` | CSV waypoint file (absolute path) | empty: synthetic `path_type` |
 | `path_relative` | `true` for start-frame files (`paths/`), `false` for map-frame files | `false` |
@@ -154,22 +154,23 @@ ros2 launch tracking_ros tracking.launch.py controller:=lqr path_file:=/absolute
 
 ## 4.3 Test Procedure
 
-To compare the controllers fairly, every controller is run under the same conditions.
+The final-report experiments compare **LQR and LQG** on the dynamic bicycle model under identical conditions:
 
 | Factor | Values |
 |---|---|
-| Controllers | Pure pursuit, Stanley, LQR (default gains, then tuned) |
-| Paths | `straight_3.0m`, `circle_r1.0m`, `circle_r1.5m`, `figure8_r1.0m`, `figure8_r1.5m` |
-| Speeds | 0.5, 1.0, 1.5 m/s (and higher once stable) |
-| Repetitions | At least 3 runs per combination |
+| Controllers | DBM + LQR, DBM + LQG (pure pursuit and Stanley optional, as kinematic-model baselines) |
+| Paths | `circle_r1.0m`, `figure8_r1.0m` |
+| Speeds | 0.5, 1.0, 1.5, 2.0 m/s |
+| Laps | 2 per experiment (the last lap is used for the comparison, without the start from standstill) |
 
-For each run:
+The same campaign that runs on the car ([Section 5.6](05_hardware.md#56-test-procedure)) runs in the ROS 2 simulator without prompts. This is a useful dress rehearsal that checks the whole pipeline before the hardware session:
 
-1. Launch with a `description` that identifies the test, e.g. `description:="sim, pp Ld=0.8, 1.0 m/s, run 1"`.
-2. Check the run ended with `Run ended: completed` in `summary.md`.
-3. Collect the metrics from `summary.md`: RMS and max. $e_1$, RMS $e_2$, steering saturation.
+```bash
+python3 experiments/run_campaign.py --campaign sim_check --platform sim --yes
+python3 experiments/comparative_results_generation.py results/sim_check
+```
 
-The results are compared in Section 6.
+The standalone simulation reproduces the same test matrix much faster (Section 3.4.5 shows its LQR vs LQG results).
 
 ---
 

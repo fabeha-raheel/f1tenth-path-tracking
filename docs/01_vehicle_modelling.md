@@ -29,7 +29,7 @@ This section describes the vehicle models used to design and test the path-track
 |---|---|---|
 | Kinematic bicycle model | Geometric controllers (pure pursuit, Stanley); low-speed model without tire slip | ✅ `tracking_core/models/kinematic_bicycle.py` |
 | Nonlinear dynamic bicycle model | "Plant" for simulation: tests the controllers against the more complete model | ✅ `tracking_core/models/nonlinear_bicycle.py` |
-| Linear dynamic bicycle model (Rajamani) | Controller design (LQR, LQG, linear MPC) | ✅ `tracking_core/models/dynamic_bicycle.py` |
+| Linear dynamic bicycle model (Rajamani) | Controller design (LQR, LQG) | ✅ `tracking_core/models/dynamic_bicycle.py` |
 
 The controllers are designed on the **linear** model and tested on the **nonlinear** model (in simulation) and on the real car. The path-tracking **error dynamics**, which are derived from the linear model in this section, are presented in [Section 2](02_problem_formulation.md).
 

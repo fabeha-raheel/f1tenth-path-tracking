@@ -1,6 +1,6 @@
 # 3. Path Tracking Control Approaches
 
-This section presents the path-tracking controllers. All of them solve the problem of [Section 2](02_problem_formulation.md): compute the steering angle $\delta$ so that the car follows the reference path. The **geometric** controllers (pure pursuit, Stanley) are derived from the kinematic model ([Section 1.1](01_vehicle_modelling.md#11-kinematic-bicycle-model)); the **model-based** controllers (LQR and the planned LQG, MPC, MPPI) from the dynamic model ([Section 1.2](01_vehicle_modelling.md#12-dynamic-bicycle-model)).
+This section presents the path-tracking controllers. All of them solve the problem of [Section 2](02_problem_formulation.md): compute the steering angle $\delta$ so that the car follows the reference path. The **geometric** controllers (pure pursuit, Stanley) are derived from the kinematic model ([Section 1.1](01_vehicle_modelling.md#11-kinematic-bicycle-model)); the **model-based** controllers (LQR, LQG) from the dynamic model ([Section 1.2](01_vehicle_modelling.md#12-dynamic-bicycle-model)).
 
 **Contents**
 
@@ -16,9 +16,14 @@ This section presents the path-tracking controllers. All of them solve the probl
   - [3.3.6 Algorithm and Implementation](#336-algorithm-and-implementation)
   - [3.3.7 Limitations](#337-limitations)
 - [3.4 LQG Controller](#34-lqg-controller)
-- [3.5 MPC Controller](#35-mpc-controller)
-- [3.6 MPPI Controller](#36-mppi-controller)
-- [3.7 Comparison](#37-comparison)
+  - [3.4.1 Measurements on the Car](#341-measurements-on-the-car)
+  - [3.4.2 Stochastic Model and Kalman Filter](#342-stochastic-model-and-kalman-filter)
+  - [3.4.3 Control Law and Separation Principle](#343-control-law-and-separation-principle)
+  - [3.4.4 IMU Yaw Rate](#344-imu-yaw-rate)
+  - [3.4.5 Tuning and Properties](#345-tuning-and-properties)
+  - [3.4.6 Implementation](#346-implementation)
+- [3.5 Future Work: Pole Placement](#35-future-work-pole-placement)
+- [3.6 Comparison](#36-comparison)
 
 ---
 
@@ -29,9 +34,8 @@ This section presents the path-tracking controllers. All of them solve the probl
 | **Pure pursuit** | Steer along the arc to a lookahead point on the path | Kinematic | Rear axle | ✅ Implemented |
 | **Stanley** | Align the wheels with the path and correct the front-axle offset | Kinematic | Front axle | ✅ Implemented |
 | **LQR** | Optimal linear state feedback + curvature feedforward | Linear dynamic error model | CG | ✅ Implemented |
-| **LQG** | LQR + Kalman filter to estimate the error state from noisy, partial measurements | Linear dynamic error model | CG | ⏳ Planned |
-| **MPC** | Optimizes the steering over a prediction horizon, with steering constraints | Linear dynamic error model | CG | ⏳ Planned |
-| **MPPI** | Sampling-based optimization over many simulated trajectories | Nonlinear model | CG | ⏳ Planned |
+| **LQG** | Kalman filter estimates the error state from odometry + IMU; LQR on the estimate | Linear dynamic error model | CG | ✅ Implemented |
+| Pole placement | State feedback with chosen closed-loop poles | Linear dynamic error model | CG | Optional future work |
 
 All controllers share the same structure:
 
@@ -282,27 +286,162 @@ At each control step (50 Hz):
 
 ### 3.3.7 Limitations
 
-- **Full-state feedback:** the LQR needs all four error states. On the car, $v_y$ is not measured, so $\dot e_1$ is approximate, and the odometry is noisy. → addressed by **LQG** (Kalman filter).
+- **Full-state feedback:** the LQR needs all four error states. On the car, $v_y$ is not measured, so $\dot e_1$ is approximate, and the odometry yaw rate is computed from the steering command rather than measured. → addressed by the **LQG** (Section 3.4).
 - **Model-based:** the gain and the feedforward depend on $m$, $I_z$, $l_f$, $l_r$, $C_{\alpha f}$ and $C_{\alpha r}$. Parameter errors leave a residual lateral error on curves.
 - **Linear model:** the design is valid near straight driving with small slip angles ([Section 1.2.8](01_vehicle_modelling.md#128-validation-linear-vs-nonlinear-model)); accuracy decreases at large steering angles and near the friction limit.
-- **No constraint handling:** the steering limit is enforced only by clipping, and the controller does not plan ahead for upcoming curvature. → addressed by **MPC**.
-- **Nonlinear effects** such as tire saturation are not modelled in the design. → addressed by **MPPI**.
+- **No constraint handling:** the steering limit is enforced only by clipping, and the controller does not plan ahead for upcoming curvature changes.
+- **Nonlinear effects** such as tire saturation are not modelled in the design; this limits the usable speed on tight paths ([Section 5.6](05_hardware.md#56-test-procedure)).
 
 ---
 
 ## 3.4 LQG Controller
 
-> ⏳ **Planned.** LQR combined with a Kalman filter that estimates the error state from the available (noisy, partial) measurements.
+The Linear Quadratic Gaussian (LQG) controller combines a **Kalman filter**, which estimates the error state from the measurements available on the car, with the LQR of Section 3.3, which acts on the estimate [6]. It addresses the LQR's main practical weakness: on the car, the full error state is not measured.
 
-## 3.5 MPC Controller
+### 3.4.1 Measurements on the Car
 
-> ⏳ **Planned.** Model predictive control on the linear error model, with explicit steering constraints and curvature preview over the prediction horizon.
+| Quantity | Available on the car | Used by |
+|---|---|---|
+| $e_1$, $e_2$ | Yes: odometry pose projected onto the reference path | LQR, LQG |
+| $v_x$ | Yes: wheel speed (VESC) | LQR, LQG |
+| Yaw rate $r$ | Odometry: **computed** from $v_x$ and the commanded steering ($r = v_x\tan\delta/L$, not a measurement). IMU gyro: **measured** | LQR: odometry; LQG: IMU |
+| $v_y$ | **No** | – |
 
-## 3.6 MPPI Controller
+The LQR builds $\dot e_1 = v_y\cos e_2 + v_x\sin e_2$ with $v_y = 0$, and $\dot e_2 = r - \kappa v_x$ from the kinematic yaw rate. Both are biased whenever the car slips or understeers. The LQG instead **estimates** $\dot e_1$ and $\dot e_2$ from the measured $e_1$, $e_2$ and the gyro yaw rate.
 
-> ⏳ **Planned.** Model Predictive Path Integral control: sampling-based optimization using the nonlinear vehicle model.
+### 3.4.2 Stochastic Model and Kalman Filter
 
-## 3.7 Comparison
+The discrete error model of [Section 2.4](02_problem_formulation.md#24-error-dynamics) is extended with process noise $w_k$ (unmodelled dynamics, parameter errors) and measurement noise $v_k$:
+
+```math
+\mathbf{x}_{k+1} = A_d\,\mathbf{x}_k + B_{1d}\,\delta_k + B_{2d}\,\dot\psi_{\text{des},k} + w_k, \qquad w_k \sim \mathcal{N}(0, W)
+```
+
+```math
+\mathbf{y}_k = C\,\mathbf{x}_k + v_k, \qquad v_k \sim \mathcal{N}(0, V), \qquad
+C =
+\begin{bmatrix}
+1 & 0 & 0 & 0 \\
+0 & 0 & 1 & 0 \\
+0 & 0 & 0 & 1
+\end{bmatrix}
+```
+
+The measurements are $\mathbf{y} = [e_1,\ e_2,\ \dot e_2]^\top$, with $\dot e_2 = r_{\text{IMU}} - \kappa v_x$. Without an IMU, the last row is dropped. $(A_d, C)$ is **observable** (rank 4) with or without the gyro row, at all tested speeds: $\dot e_1$ is recovered from how $e_1$ evolves.
+
+Because $A_d$, $B_{1d}$ and $B_{2d}$ change with $v_x$, a **time-varying** Kalman filter is run at every step $k$:
+
+**Predict:**
+
+```math
+\hat{\mathbf{x}}_k^- = A_d\,\hat{\mathbf{x}}_{k-1} + B_{1d}\,\delta_{k-1} + B_{2d}\,\dot\psi_{\text{des},k-1},
+\qquad
+P_k^- = A_d P_{k-1} A_d^\top + W
+```
+
+**Update:**
+
+```math
+L_k = P_k^- C^\top \left(C P_k^- C^\top + V\right)^{-1},
+\qquad
+\hat{\mathbf{x}}_k = \hat{\mathbf{x}}_k^- + L_k\left(\mathbf{y}_k - C\hat{\mathbf{x}}_k^-\right)
+```
+
+```math
+P_k = (I - L_k C)\, P_k^-\, (I - L_k C)^\top + L_k V L_k^\top
+```
+
+- The covariance update uses the Joseph form, which keeps $P$ symmetric and positive definite.
+- The heading innovation is wrapped to $[-\pi, \pi)$.
+- The filter is initialized from the first measurement, with $\dot e_1 = 0$.
+- The prediction uses the steering actually applied in the previous step (after saturation), so the estimate stays consistent when the steering saturates.
+
+### 3.4.3 Control Law and Separation Principle
+
+```math
+\delta_k = \operatorname{sat}\Big( -K(v_x)\,\hat{\mathbf{x}}_k + \delta_{ff}(v_x, \kappa_k) \Big)
+```
+
+$K$ and $\delta_{ff}$ are exactly those of the LQR (Section 3.3). By the **separation principle**, for the linear model the controller and the estimator can be designed independently. The closed-loop eigenvalues are those of $A_d - B_{1d}K$ (controller) together with those of $(I - LC)A_d$ (estimator).
+
+### 3.4.4 IMU Yaw Rate
+
+The gyro yaw rate is read from a `sensor_msgs/Imu` topic (`angular_velocity.z`) and corrected before use:
+
+```math
+r_{\text{IMU}} = s \cdot c \cdot \omega_z - b
+```
+
+- $s = \pm 1$ (`imu_yaw_rate_sign`) depends on how the IMU is mounted. A left turn must give a positive rate.
+- $c$ (`imu_yaw_rate_scale`) converts to rad/s: 1 if the driver publishes rad/s, $\pi/180$ for deg/s.
+- $b$ is the **gyro bias**, estimated as the mean rate while the car stands still during a settling phase before each run (`settle_time`, default 1 s).
+
+If no IMU message arrives during the settling phase, the run is aborted before the car moves.
+
+### 3.4.5 Tuning and Properties
+
+**Noise covariances** (`config/lqg.yaml`):
+
+| Matrix | Default (diagonal) | Meaning |
+|---|---|---|
+| $W$ | $[10^{-6},\ 10^{-3},\ 10^{-6},\ 10^{-2}]$ for $[e_1, \dot e_1, e_2, \dot e_2]$, per step | Model uncertainty, mainly in the accelerations $\ddot e_1$, $\ddot e_2$ |
+| $V$ | $[10^{-4},\ 10^{-4},\ 2.5\cdot10^{-3}]$ for $[e_1, e_2, \dot e_2]$ | Measurement noise: standard deviations of 1 cm, 0.01 rad, 0.05 rad/s |
+
+- **Larger $W$** (or smaller $V$): the filter trusts the measurements more. It reacts faster but filters less.
+- **Smaller $W$**: the filter trusts the model more. It is smoother but lags where the model is wrong, e.g. at the figure-8's curvature switch.
+
+The default was chosen in simulation, comparing three settings on 1 m paths at 1.5–2 m/s; the smallest $W$ roughly tripled the lateral error on the figure-8.
+
+**Steady-state filter** at 1 m/s, with the IMU:
+
+```math
+L =
+\begin{bmatrix}
+0.110 & 0.012 & 0.000 \\
+0.076 & 0.106 & 0.007 \\
+0.012 & 0.101 & 0.000 \\
+0.007 & 0.005 & 0.801
+\end{bmatrix}
+```
+
+The large last entry means the gyro dominates the $\dot e_2$ estimate. The slowest estimator poles are at about −5.6 ± 0.4j 1/s, comparable to the dominant LQR poles (−2.8 ± 1.4j 1/s). The estimator is therefore not much faster than the controller. This is acceptable because the estimate is mostly smoothed by the model rather than limited by it.
+
+**Simulation** (nonlinear model, 1 m paths, 2 laps, metrics on lap 2). Measurement errors as on the car: pose noise of 5 mm and 0.005 rad. The LQR uses the odometry-style rates ($v_y = 0$, kinematic yaw rate). The LQG uses a gyro with 0.03 rad/s noise.
+
+| Path | Speed | LQR (odometry rates), RMS $e_1$ | LQG, RMS $e_1$ | LQG estimate error, $\dot e_1$ (RMS) |
+|---|---|---|---|---|
+| Circle | 0.5 m/s | 0.33 cm | 0.34 cm | 0.3 cm/s |
+| Circle | 1.0 m/s | 0.53 cm | 0.29 cm | 0.3 cm/s |
+| Circle | 1.5 m/s | 0.64 cm | 0.22 cm | 0.3 cm/s |
+| Circle | 2.0 m/s | 0.62 cm | 0.09 cm | 0.5 cm/s |
+| Figure-8 | 0.5 m/s | 0.51 cm | 0.45 cm | 0.4 cm/s |
+| Figure-8 | 1.0 m/s | 0.49 cm | 0.39 cm | 0.9 cm/s |
+| Figure-8 | 1.5 m/s | 0.68 cm | 0.29 cm | 1.5 cm/s |
+| Figure-8 | 2.0 m/s | 0.62 cm | 0.41 cm | 2.3 cm/s |
+
+The benefit grows with speed, where the odometry's $v_y = 0$ assumption is most wrong. The LQG's main cost is a slightly larger peak error at the figure-8's curvature switch.
+
+**On the car there is no ground truth:** the estimate can only be compared with the measurements (the estimation plot of each run). A consistent filter has small, zero-mean innovations.
+
+### 3.4.6 Implementation
+
+| Item | File | Class / function |
+|---|---|---|
+| Controller | `tracking_core/controllers/lqg.py` | `LQGController.compute()` (Kalman filter + LQR), `.design()` (steady-state $L$, estimator poles) |
+| ROS 2 node | `ros2_ws/src/tracking_ros/tracking_ros/lqg_node.py` | `LQGNode`: IMU subscription, gyro bias calibration, estimation plot |
+| Parameters | `ros2_ws/src/tracking_ros/config/lqg.yaml` | `q_diag`, `r`, `min_speed`, `w_diag`, `v_diag`, `use_imu`, `imu_topic`, `imu_yaw_rate_sign`, `imu_yaw_rate_scale`, `imu_calibrate_bias`, `settle_time` |
+
+For every run, the LQG node logs the measurements, estimates, innovations, covariance diagonal and gains in the data file. It also saves an `_estimation.png` plot of measured vs estimated states, and stores $C$, $W$, $V$, the steady-state $L$ and the estimator eigenvalues in the `_model.json` file.
+
+---
+
+## 3.5 Future Work: Pole Placement
+
+Optional, if time allows: state feedback $\delta = -K_{pp}\mathbf{x} + \delta_{ff}$, with $K_{pp}$ chosen to place the closed-loop poles of $A_d - B_{1d}K_{pp}$ at specified locations (e.g. with `scipy.signal.place_poles`). This would allow a direct comparison of hand-placed poles with the LQR's optimal ones (Section 3.3.5).
+
+---
+
+## 3.6 Comparison
 
 All three implemented controllers on the nonlinear model (figure eight, $R = 1.5$ m, 1 m/s, 0.3 m initial offset, default settings; `experiments/sim_path_tracking.py`):
 
@@ -324,7 +463,7 @@ All three implemented controllers on the nonlinear model (figure eight, $R = 1.5
 - The **geometric controllers** need almost no model and only the pose, which makes them robust and easy to tune. They are limited by the kinematic assumption: at higher speeds the unmodelled tire slip causes offsets on curves.
 - The **LQR** uses the dynamic model and feedforward, and is an order of magnitude more accurate in simulation. On the car its performance depends on the accuracy of the vehicle parameters and of the velocity estimates (no $v_y$ measurement), which motivates the LQG.
 
-Results on the real car are discussed in Section 6.
+The LQR / LQG comparison on the real car is generated with the experiment campaign ([Section 5.6](05_hardware.md#56-test-procedure)) and discussed in Section 6.
 
 ---
 

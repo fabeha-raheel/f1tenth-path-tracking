@@ -31,9 +31,20 @@ class StanleyNode(PathTrackingNode):
         )
 
     def compute_steering(self, state: VehicleState) -> float:
-        return self.controller.compute_steering(
-            self.ctrl_path, state.x_rear, state.y_rear, state.yaw, state.vx
-        )
+        self._last = self.controller.compute(self.ctrl_path, state.x_rear, state.y_rear, state.yaw, state.vx)
+        return self._last.delta
+
+    def extra_log(self) -> dict:
+        r = getattr(self, "_last", None)
+        if r is None:
+            return {}
+        return {"e_fa": r.e_fa, "e_psi": r.e_psi, "heading_term": r.heading_term,
+                "crosstrack_term": r.crosstrack_term}
+
+    def controller_model(self) -> dict:
+        return {"controller": "Stanley", "model": "kinematic bicycle model (front axle)",
+                "wheelbase": self.wheelbase, "k": self.gp("k"), "k_soft": self.gp("k_soft"),
+                "law": "delta = -e_psi - atan(k e_fa / (k_soft + v))"}
 
     def controller_info(self) -> dict:
         return {"Cross-track gain k": f"{self.gp('k')} 1/s", "Softening speed k_soft": f"{self.gp('k_soft')} m/s"}
