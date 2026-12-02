@@ -467,14 +467,12 @@ ros2 bag record -o stanley_car_run1 /stanley/errors /stanley/path /odom /drive
 
 ## 6. Experiment Campaign (final report)
 
-`experiments/run_campaign.py` runs a whole series of experiments with one command. The default campaign is the final-report test matrix: **LQR and LQG** on the dynamic bicycle model, on the **1.0 m circle** and **1.0 m figure-8**, at **0.5, 1.0, 1.5 and 2.0 m/s**, **2 laps** each, in this order:
+The final-report test matrix is **LQR and LQG** on the dynamic bicycle model, at **0.5, 1.0, 1.5 and 2.0 m/s**, **2 laps** each, on a **1.0 m circle** and a **1.0 m figure-8**. The circle and figure-8 tests need different start positions, so each has its own script:
 
-| # | Experiments |
+| Script | Experiments (in this order) |
 |---|---|
-| 1–4 | `DBM_LQR_Circle_Vx_0.5mps` … `DBM_LQR_Circle_Vx_2.0mps` |
-| 5–8 | `DBM_LQR_Figure8_Vx_0.5mps` … `DBM_LQR_Figure8_Vx_2.0mps` |
-| 9–12 | `DBM_LQG_Circle_Vx_0.5mps` … `DBM_LQG_Circle_Vx_2.0mps` |
-| 13–16 | `DBM_LQG_Figure8_Vx_0.5mps` … `DBM_LQG_Figure8_Vx_2.0mps` |
+| `experiments/run_circle_tests.py` | `DBM_LQR_Circle_Vx_0.5mps` … `_2.0mps`, then `DBM_LQG_Circle_Vx_0.5mps` … `_2.0mps` (8) |
+| `experiments/run_figure8_tests.py` | `DBM_LQR_Figure8_Vx_0.5mps` … `_2.0mps`, then `DBM_LQG_Figure8_Vx_0.5mps` … `_2.0mps` (8) |
 
 > Speeds above about 2 m/s are not feasible on a 1.0 m radius: the lateral acceleration $v^2/R$ exceeds the tire friction (about 1 g) above ~3 m/s, and the car cannot reach 5–7 m/s within the test area (see docs Section 5.6).
 
@@ -483,22 +481,37 @@ Before starting: do the pre-test checklist (Section 4.2, including the IMU check
 ```bash
 cd ~/f1tenth-path-tracking
 source /opt/ros/jazzy/setup.bash && source ros2_ws/install/setup.bash
-python3 experiments/run_campaign.py --campaign final_report
+python3 experiments/run_circle_tests.py
 ```
 
-For every experiment the runner shows the name, path, speed and space needed, waits for you to place the car and press Enter, launches the controller, and checks the result after the 2 laps. Then:
+**Procedure** (the same for both scripts):
 
-- **Enter**: next experiment; **r**: repeat it (the previous attempt is kept in `_previous_attempts/`); **q**: quit.
-- Hold **RB** to drive; release RB to stop. Ctrl+C aborts a run (its data is still saved; it is marked "incomplete" and offered again).
-- **Resume** any time with the same command: completed experiments are skipped.
+1. Mark the car's start position **and heading** on the ground. Circle: the centre is 1.0 m to the car's left, free area about 3 m × 3 m. Figure-8: the car starts at the crossing point and drives the left loop first; free area about 3 m along the car × 5 m sideways.
+2. Put the car on the mark and type **y** (then Enter): the first experiment starts. Hold **RB** to drive; the car drives 2 laps, stops, and the results are saved.
+3. Pick up the car, put it back on the mark, and type **y** for the next experiment. Repeat until all 8 are done.
+
+At each prompt: **y** = start the next experiment, **r** = repeat the previous one (its earlier attempt is kept in `_previous_attempts/`), **s** = skip the next one, **q** = quit. Enter alone does nothing. Ctrl+C aborts a running experiment (its data is saved and it is offered again).
+
+**Resume** any time with the same command: completed experiments are skipped. Then run the figure-8 tests from their own start mark:
 
 ```bash
-python3 experiments/run_campaign.py --campaign final_report --list                                   # progress
-python3 experiments/run_campaign.py --campaign final_report --only DBM_LQG_Circle_Vx_1.5mps --redo  # repeat one
-python3 experiments/run_campaign.py --campaign final_report --dry-run                                # show the commands
-python3 experiments/run_campaign.py --campaign final_report --note "lab floor, battery 2"            # note in every run
-python3 experiments/run_campaign.py --campaign sim_check --platform sim --yes                       # simulator, no prompts
-python3 experiments/run_campaign.py --campaign kbm --controllers pure_pursuit stanley               # kinematic baselines
+python3 experiments/run_figure8_tests.py
+```
+
+Both scripts save into the same campaign folder (`results/final_report/`).
+
+```bash
+python3 experiments/run_circle_tests.py --list                                     # progress
+python3 experiments/run_circle_tests.py --only DBM_LQG_Circle_Vx_1.5mps --redo     # repeat one experiment
+python3 experiments/run_figure8_tests.py --note "lab floor, battery 2"             # note in every run
+python3 experiments/run_circle_tests.py --campaign sim_check --platform sim --yes  # simulator, no prompts
+```
+
+Both scripts use `experiments/run_campaign.py`, which can also run any other combination directly:
+
+```bash
+python3 experiments/run_campaign.py --campaign final_report --dry-run                        # show all launch commands
+python3 experiments/run_campaign.py --campaign kbm --controllers pure_pursuit stanley       # kinematic baselines
 ```
 
 Other options: `--speeds`, `--paths`, `--radius`, `--laps`, `--results-root`. Results are organized as:

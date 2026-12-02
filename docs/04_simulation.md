@@ -166,7 +166,8 @@ The final-report experiments compare **LQR and LQG** on the dynamic bicycle mode
 The same campaign that runs on the car ([Section 5.6](05_hardware.md#56-test-procedure)) runs in the ROS 2 simulator without prompts. This is a useful dress rehearsal that checks the whole pipeline before the hardware session:
 
 ```bash
-python3 experiments/run_campaign.py --campaign sim_check --platform sim --yes
+python3 experiments/run_circle_tests.py --campaign sim_check --platform sim --yes
+python3 experiments/run_figure8_tests.py --campaign sim_check --platform sim --yes
 python3 experiments/comparative_results_generation.py results/sim_check
 ```
 

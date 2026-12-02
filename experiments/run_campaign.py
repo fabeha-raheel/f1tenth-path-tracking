@@ -2,9 +2,16 @@
 
 Each experiment is one launch of a controller node (tracking.launch.py) that
 drives a test path for a number of laps at a fixed speed and saves its results.
-The runner goes through the experiments in order, asks you to place the car
-before each one, checks the result, and keeps a log, so a campaign can be
+The runner goes through the experiments in order. Before each one it waits
+until you have placed the car on the start mark and typed y; after the run it
+reports the result and waits for y again. It keeps a log, so a campaign can be
 stopped and resumed at any time.
+
+For the final-report campaign, use the two wrappers, which run the circle and
+the figure-8 experiments separately (different start positions):
+
+    python3 experiments/run_circle_tests.py
+    python3 experiments/run_figure8_tests.py
 
 Default campaign (final report): dynamic-bicycle-model controllers LQR and LQG,
 on a 1.0 m circle and a 1.0 m figure eight, at 0.5, 1.0, 1.5 and 2.0 m/s,
@@ -95,7 +102,7 @@ class Experiment:
         return REPO / "paths" / f"{stem}_r{self.radius:.1f}m.csv"
 
 
-def parse_args():
+def parse_args(argv=None):
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--campaign", required=True, help="campaign name (folder under --results-root)")
     ap.add_argument("--results-root", default=str(REPO / "results"), help="parent folder of the campaign")
@@ -111,7 +118,7 @@ def parse_args():
     ap.add_argument("--dry-run", action="store_true", help="print the launch commands without running them")
     ap.add_argument("--yes", action="store_true", help="do not ask before each experiment (e.g. in the simulator)")
     ap.add_argument("--note", default="", help="text added to every run description (e.g. floor type, battery)")
-    return ap.parse_args()
+    return ap.parse_args(argv)
 
 
 def build_experiments(args) -> list[Experiment]:
@@ -221,17 +228,56 @@ def print_table(exps, root) -> None:
 
 
 def ask(prompt: str, options: str) -> str:
+    """Ask until one of the option keys is typed (Enter alone does nothing)."""
     while True:
         try:
             ans = input(prompt).strip().lower()
         except EOFError:
             return "q"
-        if ans == "" or ans in options:
+        if ans and ans in options:
             return ans
+        print(f"  (type one of: {', '.join(options)})")
 
 
-def main():
-    args = parse_args()
+def run_experiment(e: Experiment, args, root: Path) -> str:
+    """Launch one experiment, wait until it ends, log and report it. Returns its status."""
+    ensure_path_file(e)
+    if e.run_dir(root).exists():
+        archive_previous(e, root)
+    print(f"\n  >>> RUNNING {e.name}  (hold RB on the joystick to drive; release RB to stop; "
+          "Ctrl+C aborts the run)\n")
+    t0 = time.time()
+    proc = subprocess.Popen(launch_command(e, args, root))
+    try:
+        proc.wait()
+    except KeyboardInterrupt:  # Ctrl+C also reaches the launch; wait until it has saved the data
+        print("\n  Interrupted, waiting for the node to save its data...")
+        try:
+            proc.wait(timeout=20)
+        except subprocess.TimeoutExpired:
+            proc.send_signal(signal.SIGINT)
+            proc.wait()
+    status, data = run_status(e, root)
+    append_log(root, e, status, time.time() - t0, data)
+    rms = lap_metric(data, "rms_e1_m")
+    mx = lap_metric(data, "max_abs_e1_m")
+    print(f"\n  <<< {e.name}: {status.upper()}"
+          + (f" | last-lap RMS e1 {rms * 100:.2f} cm, max {mx * 100:.2f} cm" if rms is not None else "")
+          + f"\n      saved in {e.run_dir(root).relative_to(root)}")
+    if status != "completed":
+        print("      Not completed: press r at the next prompt to repeat it.")
+    return status
+
+
+def describe(e: Experiment, n_total: int) -> None:
+    print("=" * 78)
+    print(f"NEXT: experiment {e.index}/{n_total}: {e.name}")
+    print(f"  {CONTROLLERS[e.controller][1]} | {e.path_tag} R={e.radius} m | {e.speed} m/s | {e.laps} laps")
+    print(f"  {space_note(e)}")
+
+
+def main(argv=None, intro: str | None = None):
+    args = parse_args(argv)
     root = Path(args.results_root).expanduser().resolve() / args.campaign
     exps = build_experiments(args)
     if args.only:
@@ -266,58 +312,41 @@ def main():
         print("All experiments are completed (use --redo to run them again).")
         return
 
-    for e in todo:
-        ensure_path_file(e)
-        cmd = launch_command(e, args, root)
-        print("=" * 78)
-        print(f"Experiment {e.index}/{len(build_experiments(args))}: {e.name}")
-        print(f"  {CONTROLLERS[e.controller][1]} | {e.path_tag} R={e.radius} m | {e.speed} m/s | {e.laps} laps")
-        print(f"  {space_note(e)}")
-        if args.dry_run:
-            print("  " + " ".join(f"'{c}'" if " " in c else c for c in cmd))
-            continue
+    if args.dry_run:
+        for e in todo:
+            describe(e, len(exps))
+            print("  " + " ".join(f"'{c}'" if " " in c else c for c in launch_command(e, args, root)))
+        return
 
-        while True:
-            if not args.yes:
-                ans = ask("  Place the car, then [Enter] = run, s = skip, q = quit: ", "sq")
-                if ans == "q":
-                    print_table(exps, root)
-                    return
-                if ans == "s":
-                    break
-            if e.run_dir(root).exists():
-                archive_previous(e, root)
-            print("  Running (hold RB on the joystick to drive; release RB to stop; Ctrl+C aborts the run)...")
-            t0 = time.time()
-            proc = subprocess.Popen(cmd)
-            try:
-                proc.wait()
-            except KeyboardInterrupt:  # Ctrl+C also reaches the launch; wait until it has saved the data
-                print("\n  Interrupted, waiting for the node to save its data...")
-                try:
-                    proc.wait(timeout=20)
-                except subprocess.TimeoutExpired:
-                    proc.send_signal(signal.SIGINT)
-                    proc.wait()
-            dt = time.time() - t0
-            status, data = run_status(e, root)
-            append_log(root, e, status, dt, data)
-            rms = lap_metric(data, "rms_e1_m")
-            mx = lap_metric(data, "max_abs_e1_m")
-            print(f"  -> {status.upper()}"
-                  + (f": last-lap RMS e1 {rms * 100:.2f} cm, max {mx * 100:.2f} cm" if rms is not None else "")
-                  + f"  ({e.run_dir(root).relative_to(root)})")
-            if args.yes and status == "completed":
-                break
-            ans = ask("  [Enter] = next experiment, r = repeat this one, q = quit: " if status == "completed"
-                      else "  Not completed. r = repeat [default], n = next experiment, q = quit: ",
-                      "rnq")
-            if ans == "q":
-                print_table(exps, root)
-                return
-            if (status == "completed" and ans == "") or ans == "n":
-                break
-            # otherwise repeat (the previous attempt is archived)
+    if intro and not args.yes:
+        print(intro)
+
+    i, last = 0, None
+    while i < len(todo):
+        e = todo[i]
+        describe(e, len(exps))
+        if args.yes:
+            run_experiment(e, args, root)
+            i += 1
+            continue
+        keys = "ysq" + ("r" if last else "")
+        prompt = "  Car on the start mark and ready?  y = START this experiment"
+        if last:
+            prompt += f", r = repeat previous ({last.name})"
+        prompt += ", s = skip it, q = quit: "
+        ans = ask(prompt, keys)
+        if ans == "q":
+            break
+        if ans == "s":
+            print(f"  skipped {e.name} (it stays pending; run the script again later to do it)")
+            i += 1
+            continue
+        if ans == "r":
+            run_experiment(last, args, root)
+            continue
+        run_experiment(e, args, root)
+        last = e
+        i += 1
     print_table(exps, root)
 
 
