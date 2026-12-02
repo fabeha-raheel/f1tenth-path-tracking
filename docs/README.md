@@ -8,11 +8,11 @@ For installation and the commands to run the simulations and hardware tests, see
 
 | Section | Status |
 |---|---|
-| [1. F1TENTH Vehicle Modelling](01_vehicle_modelling.md) | ✅ Dynamic bicycle model (kinematic model planned) |
+| [1. F1TENTH Vehicle Modelling](01_vehicle_modelling.md) | ✅ Kinematic and dynamic bicycle models |
 | [2. Path Tracking Problem Formulation](02_problem_formulation.md) | ✅ |
-| [3. Path Tracking Control Approaches](03_control_approaches.md) | ✅ LQR (LQG, MPC, MPPI planned) |
-| 4. Simulation Setup and Testing | ⏳ Planned |
-| 5. Hardware Setup and Testing | ⏳ Planned |
+| [3. Path Tracking Control Approaches](03_control_approaches.md) | ✅ Pure pursuit, Stanley, LQR (LQG, MPC, MPPI planned) |
+| [4. Simulation Setup and Testing](04_simulation.md) | ✅ |
+| [5. Hardware Setup and Testing](05_hardware.md) | ✅ |
 | 6. Results and Discussion | ⏳ Planned |
 | 7. Hardware-related Challenges, Tips & Lessons Learned | ⏳ Planned |
 

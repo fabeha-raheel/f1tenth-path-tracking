@@ -86,7 +86,7 @@ y_{cg} = y + l_{\text{off}} \sin\psi, \qquad
 v_{y,cg} = v_y + l_{\text{off}}\, r .
 ```
 
-On the real car, the wheel odometry measures $v_x$ and a yaw rate $r$ derived from the steering angle, but **not** $v_y$, which is set to 0. The error rates are therefore approximate on hardware, which motivates the state estimation of the LQG controller ([Section 3.2](03_control_approaches.md#32-lqg-controller)).
+On the real car, the wheel odometry measures $v_x$ and a yaw rate $r$ derived from the steering angle, but **not** $v_y$, which is set to 0. The error rates are therefore approximate on hardware, which motivates the state estimation of the LQG controller ([Section 3.4](03_control_approaches.md#34-lqg-controller)).
 
 ---
 
@@ -161,7 +161,7 @@ Because $A$, $B_1$ and $B_2$ depend on $v_x$, they are recomputed at the measure
 
 **Controllability.** The pair $(A_d, B_{1d})$ is controllable (rank 4) at all tested speeds (0.5–5 m/s), so steering alone can place all four error states.
 
-**Curvature acts as a disturbance.** On a curve, $B_2\,\dot\psi_{\text{des}} \neq 0$. With state feedback alone, the errors settle at a nonzero equilibrium, i.e. the car tracks the curve with a steady **lateral offset**. A **feedforward** steering term based on $\kappa$ removes this offset ([Section 3.1.3](03_control_approaches.md#313-curvature-feedforward)).
+**Curvature acts as a disturbance.** On a curve, $B_2\,\dot\psi_{\text{des}} \neq 0$. With state feedback alone, the errors settle at a nonzero equilibrium, i.e. the car tracks the curve with a steady **lateral offset**. A **feedforward** steering term based on $\kappa$ removes this offset ([Section 3.3.3](03_control_approaches.md#333-curvature-feedforward)).
 
 **Steady-state heading error.** Even with $e_1 = 0$ on a curve of constant curvature, the heading error settles at
 

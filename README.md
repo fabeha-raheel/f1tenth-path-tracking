@@ -11,6 +11,8 @@ Detailed documentation (vehicle modelling, problem formulation, controller desig
 1. [F1TENTH Vehicle Modelling](docs/01_vehicle_modelling.md)
 2. [Path Tracking Problem Formulation](docs/02_problem_formulation.md)
 3. [Path Tracking Control Approaches](docs/03_control_approaches.md)
+4. [Simulation Setup and Testing](docs/04_simulation.md)
+5. [Hardware Setup and Testing](docs/05_hardware.md)
 
 ## Repository Structure
 
@@ -32,6 +34,8 @@ f1tenth-path-tracking/
 
 | Controller | Status | Core library | ROS 2 node |
 |---|---|---|---|
+| Pure pursuit (F1TENTH Lab 5) | ✅ Implemented | `tracking_core/controllers/pure_pursuit.py` | `pure_pursuit_node` |
+| Stanley | ✅ Implemented | `tracking_core/controllers/stanley.py` | `stanley_node` |
 | LQR (discrete, gain-scheduled, with curvature feedforward) | ✅ Implemented | `tracking_core/controllers/lqr.py` | `lqr_node` |
 | LQG | ⏳ Planned | | |
 | MPC | ⏳ Planned | | |
@@ -62,12 +66,12 @@ Alternatively, inside a virtual environment: `pip install -r requirements.txt`.
 ### 1.3 ROS 2 dependencies
 
 ```bash
-sudo apt install ros-jazzy-ackermann-msgs
+sudo apt install ros-jazzy-ackermann-msgs ros-jazzy-visualization-msgs
 ```
 
 ### 1.4 Make `tracking_core` importable
 
-The ROS 2 node imports `tracking_core` directly from this repository. Add the repository to `PYTHONPATH` (do this on both the workstation and the car):
+The ROS 2 nodes import `tracking_core` directly from this repository. Add the repository to `PYTHONPATH` (do this on both the workstation and the car):
 
 ```bash
 echo 'export PYTHONPATH=$PYTHONPATH:$HOME/f1tenth-path-tracking' >> ~/.bashrc
@@ -89,28 +93,42 @@ colcon build --symlink-install
 source install/setup.bash
 ```
 
-Check that the node is available:
+Check that the nodes are available:
 
 ```bash
-ros2 pkg executables tracking_ros   # should list: tracking_ros lqr_node
+ros2 pkg executables tracking_ros   # should list: lqr_node, pure_pursuit_node, stanley_node
 ```
 
-> Source `ros2_ws/install/setup.bash` in every new terminal that runs the node.
+> Source `ros2_ws/install/setup.bash` in every new terminal that runs a node.
 
 ---
 
 ## 2. Standalone Simulation (no ROS)
 
-Runs the LQR controller on the **nonlinear** dynamic bicycle model (`tracking_core/models/nonlinear_bicycle.py`), while the controller itself is designed on Rajamani's linear model. Run from the repository root:
+Runs the controllers on the **nonlinear** dynamic bicycle model (`tracking_core/models/nonlinear_bicycle.py`), which acts as the "real car". Run from the repository root.
+
+**Compare controllers** (`experiments/sim_path_tracking.py`): runs LQR, pure pursuit and/or Stanley on the same path, prints the metrics and saves a comparison figure:
 
 ```bash
 cd ~/f1tenth-path-tracking
+python3 experiments/sim_path_tracking.py                                   # all three, figure eight, 1 m/s
+python3 experiments/sim_path_tracking.py --controllers pure_pursuit stanley --path circle --radius 1.0
+python3 experiments/sim_path_tracking.py --path-file paths/figure8_r1.0m.csv --speed 1.5 --show
+python3 experiments/sim_path_tracking.py --controllers pure_pursuit --pp-lookahead 0.5
+python3 experiments/sim_path_tracking.py --controllers stanley --stanley-k 4
+```
+
+Main options: `--controllers` (any of `lqr pure_pursuit stanley`), `--path` / `--path-file`, `--radius`, `--speed`, `--laps`, `--e1-init`, `--max-steer`, the controller settings `--lqr-q`, `--lqr-r`, `--pp-lookahead`, `--pp-gain`, `--stanley-k`, `--stanley-ksoft`, and `--out` / `--show`. Run with `--help` for the full list.
+
+**LQR only** (`experiments/sim_lqr_nonlinear.py`), with the option to switch off the feedforward:
+
+```bash
 python3 experiments/sim_lqr_nonlinear.py --path figure8 --speed 2.0 --show
 ```
 
 Expected result: the lateral error `e1` converges from the initial 0.3 m offset to about 1 mm RMS.
 
-Useful options:
+Options of `sim_lqr_nonlinear.py`:
 
 | Option | Description | Default |
 |---|---|---|
@@ -189,8 +207,8 @@ git clone -b dev-jazzy https://github.com/f1tenth/f1tenth_gym_ros.git
 - [ ] `ros2 topic list` shows `/ego_racecar/odom` and `/drive`.
 - [ ] `ros2 topic info /drive` shows type `ackermann_msgs/msg/AckermannDriveStamped`.
 - [ ] While turning, `ros2 topic echo /ego_racecar/odom --field twist.twist` shows a non-zero `angular.z`.
-- [ ] The odometry `header.frame_id` is `map` (otherwise change `path_frame` in `config/lqr_sim.yaml`).
-- [ ] Check whether the simulator pose is at the CG or the rear axle. If it is the rear axle, set `cg_offset: 0.17145` in `config/lqr_sim.yaml`.
+- [ ] The odometry `header.frame_id` is `map` (otherwise change `path_frame` in `config/sim.yaml`).
+- [ ] Check whether the simulator pose is at the CG or the rear axle. If it is the rear axle, set `cg_offset: 0.17145` in `config/sim.yaml`.
 - [ ] The map has enough free space around the start pose for the synthetic path (default: 1.5 m radius circle), or use a track centerline CSV (Section 3.4).
 
 ### 3.3 Run
@@ -203,22 +221,24 @@ source ~/sim_ws/install/setup.bash
 ros2 launch f1tenth_gym_ros gym_bridge_launch.py
 ```
 
-Terminal 2: LQR node (synthetic path from `config/lqr_sim.yaml`, placed at the car's start pose)
+Terminal 2: a controller node (synthetic path from `config/sim.yaml`, placed at the car's start pose). Choose `controller:=lqr`, `pure_pursuit` or `stanley`:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
 source ~/f1tenth-path-tracking/ros2_ws/install/setup.bash
-ros2 launch tracking_ros lqr.launch.py platform:=sim
+ros2 launch tracking_ros tracking.launch.py controller:=pure_pursuit platform:=sim
 ```
 
-In RViz, add a **Path** display on the `/lqr/path` topic to see the reference path.
+In RViz, add a **Path** display on `/<controller>/path` (e.g. `/pure_pursuit/path`) to see the reference path. Pure pursuit also publishes its goal point as a **Marker** on `/pure_pursuit/goal`.
+
+> `ros2 launch tracking_ros lqr.launch.py ...` still works as a shortcut for `tracking.launch.py controller:=lqr ...`.
 
 ### 3.4 Follow a track centerline
 
 Use a CSV with x, y (map frame) in the first two columns, e.g. a centerline from the [F1TENTH racetracks](https://github.com/f1tenth/f1tenth_racetracks) repository that matches the simulator map:
 
 ```bash
-ros2 launch tracking_ros lqr.launch.py platform:=sim path_file:=/absolute/path/to/centerline.csv
+ros2 launch tracking_ros tracking.launch.py controller:=stanley platform:=sim path_file:=/absolute/path/to/centerline.csv
 ```
 
 > ⚠️ The path direction must match the car's heading at the start pose, otherwise the car will try to turn around.
@@ -226,13 +246,16 @@ ros2 launch tracking_ros lqr.launch.py platform:=sim path_file:=/absolute/path/t
 The test paths from `paths/` (Section 2.1) also work in the simulator, placed at the car's start pose:
 
 ```bash
-ros2 launch tracking_ros lqr.launch.py platform:=sim \
+ros2 launch tracking_ros tracking.launch.py controller:=lqr platform:=sim \
     path_file:=$HOME/f1tenth-path-tracking/paths/figure8_r1.5m.csv path_relative:=true
 ```
 
 ### 3.5 Change the test scenario
 
-Edit `ros2_ws/src/tracking_ros/config/lqr_sim.yaml` (with `--symlink-install`, no rebuild is needed; just relaunch):
+Parameters come from two files in `ros2_ws/src/tracking_ros/config/` (with `--symlink-install`, no rebuild is needed; just relaunch):
+
+- the **platform** file, `sim.yaml` or `car.yaml`: topics, path, speed, steering limit, vehicle parameters (shared by all controllers);
+- the **controller** file, `lqr.yaml`, `pure_pursuit.yaml` or `stanley.yaml`: controller gains.
 
 | Parameter | Description |
 |---|---|
@@ -241,16 +264,21 @@ Edit `ros2_ws/src/tracking_ros/config/lqr_sim.yaml` (with `--symlink-install`, n
 | `path_closed` | `auto` (loop if the path ends at its start), `true` or `false` |
 | `target_speed` | Constant speed command [m/s] |
 | `control_rate` | Controller rate [Hz] |
-| `q_diag`, `r` | LQR weights |
-| `max_steer`, `min_speed` | Steering limit [rad], minimum speed used for gain scheduling [m/s] |
+| `max_steer` | Steering limit [rad] |
 | `cg_offset` | Distance from the pose frame origin forward to the CG [m] |
 | `m`, `iz`, `lf`, `lr`, `c_af`, `c_ar` | Vehicle parameters (cornering stiffness per tire) |
+
+| Controller file | Parameters |
+|---|---|
+| `lqr.yaml` | `q_diag` (diag(Q) for `[e1, ė1, e2, ė2]`), `r`, `min_speed` (gain scheduling) |
+| `pure_pursuit.yaml` | `lookahead` [m], `lookahead_gain` [s], `lookahead_min`, `lookahead_max` [m] |
+| `stanley.yaml` | `k` (cross-track gain) [1/s], `k_soft` (softening speed) [m/s] |
 
 ---
 
 ## 4. Hardware Testing (F1TENTH / Roboracer car)
 
-The same node runs on the car with `config/lqr_car.yaml`. It uses only topics from the `f1tenth_system` driver stack, so **no map or localization is needed**:
+The same nodes run on the car with `config/car.yaml`. It uses only topics from the `f1tenth_system` driver stack, so **no map or localization is needed**:
 
 | Signal | Topic | Source |
 |---|---|---|
@@ -274,7 +302,7 @@ Repeat Section 1 on the car's computer (clone, Python dependencies, `PYTHONPATH`
 **Calibration** (wheels off the ground)
 - [ ] Positive steering command turns the wheels **left**.
 - [ ] Commanded steering angle matches the actual wheel angle; wheels are straight at 0 (servo offset).
-- [ ] `max_steer` in `config/lqr_car.yaml` matches the real mechanical limit (0.36 rad is a placeholder).
+- [ ] `max_steer` in `config/car.yaml` matches the real mechanical limit (0.36 rad is a placeholder).
 - [ ] A 1.0 m/s command gives ~1 m/s (time the car over a measured distance; checks `speed_to_erpm_gain`).
 - [ ] On `/odom`, `twist.linear.x` is positive when driving forward and `twist.angular.z` is positive in left turns.
 
@@ -299,11 +327,11 @@ Terminal 1: car drivers (VESC, LiDAR, joystick, mux)
 ros2 launch f1tenth_stack bringup_launch.py
 ```
 
-Terminal 2: LQR node with a test path from `paths/` (Section 2.1). **Place the car first**: the path is placed at the car's pose when the node starts.
+Terminal 2: a controller node with a test path from `paths/` (Section 2.1). **Place the car first**: the path is placed at the car's pose when the node starts. Choose `controller:=lqr`, `pure_pursuit` or `stanley`:
 
 ```bash
 source ~/f1tenth-path-tracking/ros2_ws/install/setup.bash
-ros2 launch tracking_ros lqr.launch.py platform:=car \
+ros2 launch tracking_ros tracking.launch.py controller:=pure_pursuit platform:=car \
     path_file:=$HOME/f1tenth-path-tracking/paths/straight_3.0m.csv path_relative:=true
 ```
 
@@ -314,28 +342,29 @@ Then hold **RB** on the joystick to let the car drive. Release RB to stop at any
 Example with two laps and a note for the results summary:
 
 ```bash
-ros2 launch tracking_ros lqr.launch.py platform:=car \
+ros2 launch tracking_ros tracking.launch.py controller:=stanley platform:=car \
     path_file:=$HOME/f1tenth-path-tracking/paths/circle_r1.5m.csv path_relative:=true \
     laps:=2 description:="bench test, wheels off ground, 1 m/s"
 ```
 
-Without `path_file`, the node uses the synthetic `path_type` path from `config/lqr_car.yaml`, also placed at the car's start pose.
+Without `path_file`, the node uses the synthetic `path_type` path from `config/car.yaml`, also placed at the car's start pose.
 
 | Launch argument | Description | Default |
 |---|---|---|
-| `platform` | `sim` or `car` (selects `config/lqr_<platform>.yaml`) | `sim` |
+| `controller` | `lqr`, `pure_pursuit` or `stanley` | `lqr` |
+| `platform` | `sim` or `car` (selects `config/<platform>.yaml`) | `sim` |
 | `path_file` | CSV waypoint file (absolute path) | empty: synthetic path |
 | `path_relative` | `true`: file is in the car's start frame (files in `paths/`); `false`: file is in the map frame (e.g. a track centerline) | `false` |
 | `laps` | Laps of a closed path (circle, figure eight) per run | `1` |
 | `description` | Short note saved in the run's `summary.md` and plot title | empty |
 
-To see the path in RViz, set the fixed frame to `odom` and add a **Path** display on `/lqr/path`.
+To see the path in RViz, set the fixed frame to `odom` and add a **Path** display on `/<controller>/path` (and a **Marker** on `/pure_pursuit/goal` for pure pursuit).
 
-> **Later: map-based localization.** For longer runs or track centerlines in the map frame, a localization package is needed, e.g. the F1TENTH [`particle_filter`](https://github.com/f1tenth/particle_filter). It is **not** part of `f1tenth_system` and is installed separately (it has `foxy-devel` and `humble-devel` branches, needs `range_libc` and a map of the test area). Once its pose output is running, set `pose_topic` to that topic (e.g. `/pf/pose/odom`, check with `ros2 topic list`) and `path_frame: map` in `config/lqr_car.yaml`. Keep `velocity_topic: /odom`.
+> **Later: map-based localization.** For longer runs or track centerlines in the map frame, a localization package is needed, e.g. the F1TENTH [`particle_filter`](https://github.com/f1tenth/particle_filter). It is **not** part of `f1tenth_system` and is installed separately (it has `foxy-devel` and `humble-devel` branches, needs `range_libc` and a map of the test area). Once its pose output is running, set `pose_topic` to that topic (e.g. `/pf/pose/odom`, check with `ros2 topic list`) and `path_frame: map` in `config/car.yaml`. Keep `velocity_topic: /odom`.
 
 ### 4.4 Recommended test progression
 
-Use the files in `paths/` with `path_relative:=true`, and set `target_speed` in `config/lqr_car.yaml`:
+Use the files in `paths/` with `path_relative:=true`, and set `target_speed` in `config/car.yaml`:
 
 1. Wheels off the ground: check the steering reacts sensibly to moving the car by hand.
 2. `straight_1.0m.csv`, then `straight_3.0m.csv` at `target_speed: 0.5`, then 1.0 m/s.
@@ -343,7 +372,7 @@ Use the files in `paths/` with `path_relative:=true`, and set `target_speed` in 
 4. `figure8_r1.5m.csv` at 1.0 m/s.
 5. Tighter paths (`circle_r1.0m.csv`, `figure8_r1.0m.csv`) and higher speeds, increased gradually.
 
-> Tight paths at higher speeds need more steering. If the steering command keeps hitting `max_steer` (the 6th value of `/lqr/errors`), the path is too tight for that speed.
+> Tight paths at higher speeds need more steering. If the steering command keeps hitting `max_steer` (the 6th value of `/<controller>/errors`), the path is too tight for that speed.
 
 ---
 
@@ -351,11 +380,11 @@ Use the files in `paths/` with `path_relative:=true`, and set `target_speed` in 
 
 ### 5.1 Saved run results
 
-After every run (completed or stopped with Ctrl+C), the node logs the odometry, tracking errors and commands of the whole run and saves them in a new folder:
+After every run (completed or stopped with Ctrl+C), the controller node logs the odometry, tracking errors and commands of the whole run and saves them in a new folder:
 
 ```
-results/<YYYYmmdd-HHMMSS>_lqr_<path name>/
-├── summary.md          # description, settings (path, speed, Q, R, vehicle parameters) and error metrics
+results/<YYYYmmdd-HHMMSS>_<controller>_<path name>/
+├── summary.md          # description, settings (path, speed, controller gains, vehicle parameters) and error metrics
 ├── trajectory.png      # reference (commanded) vs actual trajectory, e1, e2, steering and speed vs time
 ├── data.csv            # one row per control step (50 Hz)
 └── reference_path.csv  # the reference path that was tracked (x, y, yaw, kappa)
@@ -368,7 +397,7 @@ The `results/` folder is created in the repository root (change it with `results
 | `t` | Time since the start of the run [s] |
 | `x`, `y`, `yaw` | Odometry pose (`base_link`, rear axle on the car) [m, m, rad] |
 | `vx`, `vy`, `yaw_rate` | Odometry velocities [m/s, m/s, rad/s] |
-| `x_cg`, `y_cg` | CG position used for tracking [m] |
+| `x_cg`, `y_cg` | CG position [m] (the errors are always those of the CG, for every controller) |
 | `s`, `progress` | Arc length on the path, distance travelled along the path [m] |
 | `e1`, `e1_dot`, `e2`, `e2_dot`, `kappa` | Tracking errors and path curvature |
 | `delta`, `speed_cmd` | Steering [rad] and speed [m/s] commands |
@@ -385,7 +414,7 @@ scp -r <user>@<car-ip>:~/f1tenth-path-tracking/results/<run folder> .
 
 ### 5.2 Live topics and rosbags
 
-The node publishes `/lqr/errors` (`std_msgs/Float64MultiArray`) with:
+Each controller node publishes `/<controller>/errors` (`/lqr/errors`, `/pure_pursuit/errors`, `/stanley/errors`; `std_msgs/Float64MultiArray`) with:
 
 ```
 [e1, e1_dot, e2, e2_dot, kappa, delta, vx]
@@ -396,17 +425,17 @@ The node publishes `/lqr/errors` (`std_msgs/Float64MultiArray`) with:
 Watch the errors live:
 
 ```bash
-ros2 topic echo /lqr/errors
+ros2 topic echo /pure_pursuit/errors
 ```
 
 Record every run (note the configuration used for each bag):
 
 ```bash
-# Simulation
-ros2 bag record -o lqr_sim_run1 /lqr/errors /lqr/path /ego_racecar/odom /drive
+# Simulation (here: pure pursuit)
+ros2 bag record -o pp_sim_run1 /pure_pursuit/errors /pure_pursuit/path /pure_pursuit/goal /ego_racecar/odom /drive
 
-# Hardware
-ros2 bag record -o lqr_car_run1 /lqr/errors /lqr/path /odom /drive
+# Hardware (here: Stanley)
+ros2 bag record -o stanley_car_run1 /stanley/errors /stanley/path /odom /drive
 ```
 
 > Bag files are excluded by `.gitignore`. Share large recordings via GitHub Releases.

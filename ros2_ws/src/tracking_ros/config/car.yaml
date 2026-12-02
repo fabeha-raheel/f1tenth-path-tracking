@@ -1,44 +1,41 @@
-# LQR node parameters for the real F1TENTH / Roboracer car (f1tenth_system stack).
-lqr_node:
+# Platform parameters for the real F1TENTH / RoboRacer CAR (f1tenth_system stack),
+# for all controllers. Loaded first; the controller file (lqr.yaml,
+# pure_pursuit.yaml, stanley.yaml) and the launch arguments are applied on top.
+/**:
   ros__parameters:
     # Pose and velocities: VESC wheel odometry. No map or localization is needed,
     # which suits the start-relative test paths in paths/ (path_relative:=true).
     # The pose drifts over time (mostly in heading), so keep runs short.
-    # vx and a kinematic yaw rate are measured; vy is not (always 0). A state
-    # estimator (e.g. the LQG Kalman filter) will improve this.
+    # vx and a kinematic yaw rate are measured; vy is not (always 0).
     # With map-based localization later, set pose_topic to its output
     # (e.g. /pf/pose/odom for the particle filter) and path_frame to map.
     pose_topic: /odom
     velocity_topic: /odom
     # Autonomous drive topic of the ackermann_mux (RB = navigation deadman on F710)
     drive_topic: /drive
-    # Frame of the pose topic, used for the /lqr/path message shown in RViz
-    path_frame: odom
+    path_frame: odom         # frame of the pose topic (for the RViz path display)
 
     path_closed: auto        # auto | true | false (auto: loop if the path ends at its start)
     path_type: circle        # circle | figure8 | straight
     path_radius: 1.5         # [m]
     path_length: 5.0         # [m], straight path only
 
-    # Run: the run ends at the end of an open path or after `laps` laps of a
-    # closed path (set with the launch argument laps:=N, default 1); the node
-    # then stops the car, saves the results and exits.
+    # Run: ends at the end of an open path or after `laps` laps of a closed path
+    # (launch argument laps:=N, default 1); the node then stops the car, saves
+    # the results and exits.
     stop_duration: 1.0       # [s] zero-speed commands sent after the run
     save_results: true
     results_dir: ""          # empty: <repository>/results
 
     target_speed: 1.0        # [m/s] start slow on hardware
     control_rate: 50.0       # [Hz]
-    q_diag: [10.0, 0.0, 1.0, 0.0]
-    r: 1.0
-    min_speed: 0.5           # [m/s]
     max_steer: 0.36          # [rad] check against your servo calibration
 
     # base_link is at the rear axle on the car, so the CG is lr ahead of it.
     cg_offset: 0.17145
 
-    # Vehicle parameters: f1tenth_gym defaults as a starting point.
-    # Replace with measured / identified values for your car.
+    # Vehicle parameters (docs Section 1.3): f1tenth_gym values as a starting
+    # point. Replace with measured / identified values for your car.
     m: 3.74
     iz: 0.04712
     lf: 0.15875

@@ -18,11 +18,13 @@ setup(
     zip_safe=True,
     maintainer="fabeha-raheel",
     maintainer_email="101621636+fabeha-raheel@users.noreply.github.com",
-    description="ROS 2 nodes for F1TENTH path-tracking controllers.",
+    description="ROS 2 nodes for F1TENTH path-tracking controllers (LQR, pure pursuit, Stanley).",
     license="MIT",
     entry_points={
         "console_scripts": [
             "lqr_node = tracking_ros.lqr_node:main",
+            "pure_pursuit_node = tracking_ros.pure_pursuit_node:main",
+            "stanley_node = tracking_ros.stanley_node:main",
         ],
     },
 )

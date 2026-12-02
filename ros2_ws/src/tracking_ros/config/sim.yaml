@@ -1,0 +1,42 @@
+# Platform parameters for the f1tenth_gym_ros SIMULATOR (all controllers).
+# Loaded first; the controller file (lqr.yaml, pure_pursuit.yaml, stanley.yaml)
+# and the launch arguments are applied on top.
+/**:
+  ros__parameters:
+    # Topics
+    pose_topic: /ego_racecar/odom
+    velocity_topic: /ego_racecar/odom
+    drive_topic: /drive
+    path_frame: map          # frame of the pose topic (for the RViz path display)
+
+    # Synthetic path placed at the car's start pose (used when no path_file is
+    # given). Make sure the map has enough free space around the start pose, or
+    # pass a track centerline CSV with the launch argument path_file:=...
+    path_closed: auto        # auto | true | false (auto: loop if the path ends at its start)
+    path_type: circle        # circle | figure8 | straight
+    path_radius: 1.5         # [m]
+    path_length: 5.0         # [m], straight path only
+
+    # Run: ends at the end of an open path or after `laps` laps of a closed path
+    # (launch argument laps:=N, default 1); the node then stops the car, saves
+    # the results and exits.
+    stop_duration: 1.0       # [s] zero-speed commands sent after the run
+    save_results: true
+    results_dir: ""          # empty: <repository>/results
+
+    target_speed: 1.0        # [m/s]
+    control_rate: 50.0       # [Hz]
+    max_steer: 0.4189        # [rad] f1tenth_gym steering limit
+
+    # Pose reference point -> CG distance [m]. Assumed 0 (pose at the CG) for
+    # f1tenth_gym; verify this for your simulator version.
+    cg_offset: 0.0
+
+    # Vehicle parameters (docs Section 1.3): f1tenth_gym car.
+    # c_af / c_ar are per-tire cornering stiffnesses [N/rad].
+    m: 3.74
+    iz: 0.04712
+    lf: 0.15875
+    lr: 0.17145
+    c_af: 47.137
+    c_ar: 50.474

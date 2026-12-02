@@ -1,0 +1,5 @@
+# Stanley controller parameters (docs Section 3.2), for simulation and the car.
+/**:
+  ros__parameters:
+    k: 2.0        # [1/s] cross-track gain
+    k_soft: 1.0   # [m/s] softening speed (limits the gain at low speed)

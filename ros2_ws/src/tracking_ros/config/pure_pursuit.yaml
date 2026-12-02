@@ -1,0 +1,7 @@
+# Pure pursuit controller parameters (docs Section 3.1), for simulation and the car.
+/**:
+  ros__parameters:
+    lookahead: 0.8        # [m] base lookahead distance L_d
+    lookahead_gain: 0.0   # [s] extra lookahead per m/s of speed (0: constant lookahead)
+    lookahead_min: 0.3    # [m]
+    lookahead_max: 3.0    # [m]
