@@ -18,3 +18,7 @@ timestamp,experiment,controller,path,speed_mps,status,wall_time_s,laps_completed
 2026-12-02T15:26:42,DBM_LQG_Circle_Vx_1.0mps,lqg,circle,1.0,completed,21.0,2,4.13,4.28,0.1705,DBM_LQG/Circle/DBM_LQG_Circle_Vx_1.0mps
 2026-12-02T15:27:17,DBM_LQG_Circle_Vx_1.5mps,lqg,circle,1.5,completed,18.1,2,4.98,5.13,0.1671,DBM_LQG/Circle/DBM_LQG_Circle_Vx_1.5mps
 2026-12-02T15:27:48,DBM_LQG_Circle_Vx_2.0mps,lqg,circle,2.0,completed,14.9,2,6.65,6.96,0.1654,DBM_LQG/Circle/DBM_LQG_Circle_Vx_2.0mps
+2026-12-02T15:42:24,DBM_LQR_Figure8_Vx_1.0mps,lqr,figure8,1.0,incomplete,33.5,0,7.87,9.73,0.3645,DBM_LQR/Figure8/DBM_LQR_Figure8_Vx_1.0mps
+2026-12-02T15:43:20,DBM_LQR_Figure8_Vx_1.0mps,lqr,figure8,1.0,incomplete,37.7,1,9.95,17.85,0.3948,DBM_LQR/Figure8/DBM_LQR_Figure8_Vx_1.0mps
+2026-12-02T15:44:45,DBM_LQR_Figure8_Vx_1.0mps,lqr,figure8,1.0,incomplete,38.7,1,9.87,10.51,0.4949,DBM_LQR/Figure8/DBM_LQR_Figure8_Vx_1.0mps
+2026-12-02T15:46:51,DBM_LQR_Figure8_Vx_1.0mps,lqr,figure8,1.0,incomplete,66.3,1,10.48,10.84,0.5142,DBM_LQR/Figure8/DBM_LQR_Figure8_Vx_1.0mps

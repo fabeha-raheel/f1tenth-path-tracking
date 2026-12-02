@@ -42,6 +42,116 @@
       "note": "",
       "created": "2026-12-02T15:24:19",
       "git_commit": "4cef91c"
+    },
+    {
+      "campaign": "final_report",
+      "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+      "platform": "car",
+      "controllers": [
+        "lqr",
+        "lqg"
+      ],
+      "paths": [
+        "figure8"
+      ],
+      "speeds": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "radius": 1.0,
+      "laps": 2,
+      "note": "",
+      "created": "2026-12-02T15:36:58",
+      "git_commit": "a4d7903"
+    },
+    {
+      "campaign": "final_report",
+      "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+      "platform": "car",
+      "controllers": [
+        "lqr",
+        "lqg"
+      ],
+      "paths": [
+        "figure8"
+      ],
+      "speeds": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "radius": 1.0,
+      "laps": 2,
+      "note": "",
+      "created": "2026-12-02T15:41:48",
+      "git_commit": "a4d7903"
+    },
+    {
+      "campaign": "final_report",
+      "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+      "platform": "car",
+      "controllers": [
+        "lqr",
+        "lqg"
+      ],
+      "paths": [
+        "figure8"
+      ],
+      "speeds": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "radius": 1.0,
+      "laps": 2,
+      "note": "",
+      "created": "2026-12-02T15:42:39",
+      "git_commit": "a4d7903"
+    },
+    {
+      "campaign": "final_report",
+      "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+      "platform": "car",
+      "controllers": [
+        "lqr",
+        "lqg"
+      ],
+      "paths": [
+        "figure8"
+      ],
+      "speeds": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "radius": 1.0,
+      "laps": 2,
+      "note": "",
+      "created": "2026-12-02T15:44:03",
+      "git_commit": "a4d7903"
+    },
+    {
+      "campaign": "final_report",
+      "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+      "platform": "car",
+      "controllers": [
+        "lqr",
+        "lqg"
+      ],
+      "paths": [
+        "figure8"
+      ],
+      "speeds": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "radius": 1.0,
+      "laps": 2,
+      "note": "",
+      "created": "2026-12-02T15:45:42",
+      "git_commit": "a4d7903"
     }
   ]
 }
