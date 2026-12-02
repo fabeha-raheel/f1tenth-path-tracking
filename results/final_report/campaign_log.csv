@@ -1,0 +1,9 @@
+timestamp,experiment,controller,path,speed_mps,status,wall_time_s,laps_completed,last_lap_rms_e1_cm,last_lap_max_e1_cm,last_lap_rms_e2_rad,folder
+2026-12-02T14:09:34,DBM_LQR_Circle_Vx_0.5mps,lqr,circle,0.5,completed,32.6,2,2.68,2.71,0.1715,DBM_LQR/Circle/DBM_LQR_Circle_Vx_0.5mps
+2026-12-02T14:10:01,DBM_LQR_Circle_Vx_1.0mps,lqr,circle,1.0,completed,17.6,2,3.08,3.11,0.1676,DBM_LQR/Circle/DBM_LQR_Circle_Vx_1.0mps
+2026-12-02T14:10:22,DBM_LQR_Circle_Vx_1.5mps,lqr,circle,1.5,completed,14.4,2,3.88,3.90,0.1640,DBM_LQR/Circle/DBM_LQR_Circle_Vx_1.5mps
+2026-12-02T14:10:42,DBM_LQR_Circle_Vx_2.0mps,lqr,circle,2.0,completed,14.3,2,5.03,5.07,0.1608,DBM_LQR/Circle/DBM_LQR_Circle_Vx_2.0mps
+2026-12-02T14:11:18,DBM_LQG_Circle_Vx_0.5mps,lqg,circle,0.5,completed,29.8,2,4.92,5.09,0.1756,DBM_LQG/Circle/DBM_LQG_Circle_Vx_0.5mps
+2026-12-02T14:11:47,DBM_LQG_Circle_Vx_1.0mps,lqg,circle,1.0,completed,19.5,2,8.24,8.54,0.1767,DBM_LQG/Circle/DBM_LQG_Circle_Vx_1.0mps
+2026-12-02T14:12:05,DBM_LQG_Circle_Vx_1.5mps,lqg,circle,1.5,completed,16.0,2,13.64,14.04,0.1824,DBM_LQG/Circle/DBM_LQG_Circle_Vx_1.5mps
+2026-12-02T14:12:24,DBM_LQG_Circle_Vx_2.0mps,lqg,circle,2.0,completed,15.9,2,20.09,20.66,0.1917,DBM_LQG/Circle/DBM_LQG_Circle_Vx_2.0mps

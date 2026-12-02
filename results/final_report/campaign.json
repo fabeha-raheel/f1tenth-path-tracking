@@ -1,0 +1,23 @@
+{
+  "campaign": "final_report",
+  "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+  "platform": "car",
+  "controllers": [
+    "lqr",
+    "lqg"
+  ],
+  "paths": [
+    "circle"
+  ],
+  "speeds": [
+    0.5,
+    1.0,
+    1.5,
+    2.0
+  ],
+  "radius": 1.0,
+  "laps": 2,
+  "note": "",
+  "created": "2026-12-02T14:07:44",
+  "git_commit": "e59c60f"
+}
