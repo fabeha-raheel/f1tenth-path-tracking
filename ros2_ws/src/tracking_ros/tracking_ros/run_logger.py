@@ -50,6 +50,15 @@ def to_jsonable(obj):
     return obj
 
 
+def steering_range(limit) -> tuple[float | None, float | None]:
+    """(min, max) steering [rad] from a symmetric limit or a [min, max] pair (None: unknown)."""
+    if limit is None or limit == "":
+        return None, None
+    if isinstance(limit, (list, tuple)):
+        return float(limit[0]), float(limit[1])
+    return -float(limit), float(limit)
+
+
 def compute_metrics(col: dict, path_length: float, closed: bool, laps: int,
                     target_speed: float, max_steer: float | None, dt: float) -> dict:
     """Metrics of a run (numbers). Excludes the final stopping phase (speed command 0)."""
@@ -76,8 +85,9 @@ def compute_metrics(col: dict, path_length: float, closed: bool, laps: int,
             "mean_vx_mps": float(np.mean(vx[mask])),
             "rms_speed_error_mps": float(np.sqrt(np.mean((vx[mask] - target_speed) ** 2))),
         }
-        if max_steer:
-            m["steering_saturation_pct"] = float(100 * np.mean(np.abs(d) >= float(max_steer) - 1e-6))
+        lo, hi = steering_range(max_steer)
+        if hi is not None:
+            m["steering_saturation_pct"] = float(100 * np.mean((d >= hi - 1e-6) | (d <= lo + 1e-6)))
         return m
 
     metrics = {"full_run": block(moving)}
@@ -217,7 +227,12 @@ class RunLogger:
 
         ax = fig.add_subplot(gs[:, 0])
         ax.plot(path.x, path.y, "k--", lw=1.2, label="reference (commanded)")
-        ax.plot(col["x_cg"], col["y_cg"], color="tab:blue", lw=1.8, label="actual (odometry, CG)")
+        gyro = "x_odom" in col
+        ax.plot(col["x_cg"], col["y_cg"], color="tab:blue", lw=1.8,
+                label="actual (wheel speed + gyro, CG)" if gyro else "actual (odometry, CG)")
+        if gyro:  # the VESC odometry pose (steering-based heading), for comparison
+            ax.plot(col["x_odom"], col["y_odom"], color="tab:gray", lw=1.0, ls=":",
+                    label="VESC odometry (rear axle)")
         ax.plot(col["x_cg"][0], col["y_cg"][0], "go", ms=8, label="start")
         ax.plot(col["x_cg"][-1], col["y_cg"][-1], "rs", ms=8, label="end")
         ax.set_aspect("equal", adjustable="datalim")
@@ -236,7 +251,7 @@ class RunLogger:
             if t_stop is not None:
                 a.axvspan(t_stop, t[-1], color="0.85", lw=0, label="stopping")
 
-        limit = info.get("max_steer")
+        lo, hi = steering_range(info.get("max_steer"))
         panels = [
             ("e1", "lateral error e1 [m]"),
             ("e2", "heading error e2 [rad]"),
@@ -246,9 +261,9 @@ class RunLogger:
             a = fig.add_subplot(gs[row, 1])
             shade(a)
             a.plot(t, col[key], lw=1.2)
-            if key == "delta" and limit:
-                a.axhline(float(limit), color="r", ls=":", lw=1)
-                a.axhline(-float(limit), color="r", ls=":", lw=1)
+            if key == "delta" and hi is not None:
+                a.axhline(hi, color="r", ls=":", lw=1)
+                a.axhline(lo, color="r", ls=":", lw=1)
             a.set_ylabel(label)
             a.grid(True, alpha=0.3)
         a = fig.add_subplot(gs[3, 1])

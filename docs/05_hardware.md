@@ -59,21 +59,23 @@ flowchart LR
 
 ## 5.3 Odometry
 
-The controllers use the **VESC wheel odometry** (`/odom`) for both the pose and the velocities. No map or localization is needed.
+The controllers use the **VESC wheel odometry** (`/odom`) for the speed and, by default on the car, the **IMU gyro** for the heading (`heading_source: imu` in `config/car.yaml`). No map or localization is needed.
 
 | Quantity | Source | Notes |
 |---|---|---|
-| Position, heading | Integrated from wheel speed and steering angle (dead reckoning) | Frame `odom`; drifts over time, mostly in heading |
+| Heading $\psi$, yaw rate $r$ | IMU gyro (`/sensors/imu`), bias calibrated before each run | Measured. With `heading_source: odom`: the VESC's $r = v_x \tan\delta_{cmd} / L_{odom}$, see below |
+| Position | Dead reckoning in the node: $\dot x = v_x\cos\psi$, $\dot y = v_x\sin\psi$ | Frame `odom`; drifts slowly |
 | $v_x$ | Motor speed (ERPM) | Accurate if `speed_to_erpm_gain` is calibrated |
-| Yaw rate $r$ | Computed from $v_x$ and the commanded steering angle ($r = v_x \tan\delta / L$) | Kinematic estimate, not a measurement |
 | $v_y$ | Not measured | Always 0 |
+
+**Why not the odometry heading.** `vesc_to_odom` does not measure the heading: it integrates $r = v_x \tan\delta / L_{odom}$, where $\delta$ is the *commanded* steering angle (converted back from the servo command) and $L_{odom} = 0.25$ m is the `wheelbase` in the driver's `vesc.yaml`. If the real steering angle for a given command, or the real wheelbase, differs from these values, the odometry heading is wrong, while the controller "sees" a perfect path: its errors are computed from the same wrong odometry. On our car, the gyro measured 10–18 % more rotation than the odometry (more at low speed). On a circle this is invisible (the car drives a smaller circle, about 0.85 m instead of 1.0 m, and the error plots look perfect), but on the figure-8 each loop over-rotates by about 60°, the second loop starts in the wrong direction, and the car leaves the figure-8 although the odometry shows a tracking error of 3 cm. The node therefore dead-reckons its own pose from the wheel speed and the gyro. The VESC odometry pose is still logged (`x_odom`, `y_odom`, `yaw_odom`) and drawn in the trajectory plot (grey dotted) for comparison.
 
 Consequences:
 
 - The test paths are placed **relative to the car's start pose** (`path_relative:=true`), so only short-term odometry accuracy matters. Keep runs short (a few metres, one or two laps).
-- The reported "actual" trajectory is the odometry's estimate, not ground truth. Slip and drift are not visible in it. An external reference (floor markings, video) is needed to check the real path.
+- The reported "actual" trajectory is the node's estimate (wheel speed + gyro), not ground truth. Wheel slip and gyro drift are not visible in it. An external reference (floor markings, video) is needed to check the real path.
 - On the bench (wheels off the ground) the odometry still integrates the wheel speed, so bench runs test the software and the commands, not the path tracking.
-- The LQR's error rates $\dot e_1$, $\dot e_2$ are approximate (no $v_y$, kinematic $r$). The **LQG** estimates them instead, using the IMU gyro's measured yaw rate ([Section 3.4](03_control_approaches.md#34-lqg-controller)). The geometric controllers use only the pose and are not affected.
+- The LQR's error rate $\dot e_1$ is approximate (no $v_y$). The **LQG** estimates them instead, using the IMU gyro's measured yaw rate ([Section 3.4](03_control_approaches.md#34-lqg-controller)). The geometric controllers use only the pose and are not affected.
 - `base_link` is at the rear axle, so `cg_offset` = $l_r$ = 0.17145 m in `config/car.yaml`.
 
 **Later, map-based localization.** For longer runs or map-frame paths, use a localization package such as the F1TENTH [`particle_filter`](https://github.com/f1tenth/particle_filter). It must be installed separately and needs `range_libc` and a map. Set `pose_topic` to its output (e.g. `/pf/pose/odom`) and `path_frame: map`, and keep `velocity_topic: /odom`.
@@ -99,7 +101,13 @@ Consequences:
 - [ ] `max_steer` in `config/car.yaml` matches the real steering limit. To measure it, drive a slow full-lock circle and measure its diameter $D$: $\delta_{\max} = \arctan(L / (D/2))$.
 - [ ] A 1.0 m/s command gives about 1 m/s (time the car over a measured distance; `speed_to_erpm_gain`).
 
-*IMU (LQG only; settings in `config/car.yaml`)*
+*Steering servo range*
+
+The VESC driver converts the steering angle to a servo position, $\text{servo} = g\,\delta + o$, and **clips** it to `[servo_min, servo_max]` ("servo command value ... below minimum limit ..., clipping"). With the `f1tenth_system` defaults ($g = -1.2135$, $o = 0.5304$, range 0.15–0.85) the servo range allows only **+0.313 rad (left)** and **−0.263 rad (right)**, less than `max_steer: 0.36`. The node limits the steering to this range itself, so the driver never clips (the Kalman filter must also know the steering that was really applied).
+
+- [ ] Copy `steering_angle_to_servo_gain`, `steering_angle_to_servo_offset`, `servo_min` and `servo_max` from the car's `f1tenth_stack/config/vesc.yaml` into `steering_to_servo_gain`, `steering_to_servo_offset`, `servo_min`, `servo_max` in `config/car.yaml`. The node prints the resulting `Steering limits` at startup.
+
+*IMU (heading for all controllers, and the LQG filter; settings in `config/car.yaml`)*
 
 The VESC driver publishes the IMU twice: `/sensors/imu` (`vesc_msgs/VescImuStamped`, used by default: `imu_msg_type: vesc`) and `/sensors/imu/raw` (`sensor_msgs/Imu`, `imu_msg_type: imu`). Both carry the same gyro values, **in deg/s** (the driver copies the VESC values without conversion, although `sensor_msgs/Imu` should be in rad/s). The node converts them with `imu_yaw_rate_scale: 0.0174533` (π/180).
 
@@ -203,7 +211,7 @@ results/final_report/
 | File | Content |
 |---|---|
 | `_summary.md` | Description, settings (path, speed, gains, vehicle parameters), metrics for the full run and each lap |
-| `_trajectory.png` | Reference vs actual (odometry) trajectory; $e_1$, $e_2$, steering, speed and yaw rate vs time |
+| `_trajectory.png` | Reference vs actual trajectory (wheel speed + gyro; the VESC odometry pose dotted for comparison); $e_1$, $e_2$, steering, speed and yaw rate vs time |
 | `_estimation.png` | LQG: measured vs estimated states and Kalman filter innovations |
 | `_data.csv` | Odometry, CG errors, commands and controller signals (gains, estimates, innovations) at every step |
 | `_model.json` | Model and design at the target speed: $A$, $B_1$, $B_2$, $A_d$, $B_{1d}$, $B_{2d}$, $Q$, $R$, $P$, $K$, closed-loop poles; LQG also $C$, $W$, $V$, $L$, estimator poles, gyro bias |

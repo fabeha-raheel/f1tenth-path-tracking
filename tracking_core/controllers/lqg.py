@@ -153,6 +153,11 @@ class LQGController:
             innovation=innov, K=r.K, L=L, P_diag=np.diag(self.P).copy(),
         )
 
+    def set_applied_steering(self, delta: float) -> None:
+        """Steering actually applied in the last step, if it was limited further after ``compute``
+        (e.g. to the servo range); the next prediction uses it."""
+        self._delta_prev = float(delta)
+
     def design(self, vx: float) -> dict:
         """LQR design plus the steady-state Kalman filter at speed ``vx`` (for logging).
 

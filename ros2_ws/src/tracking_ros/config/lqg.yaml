@@ -13,7 +13,5 @@
                                                #  ~0.003 rad/s at standstill, the rest covers vibration
                                                #  and the steering servo delay)
 
-    # IMU gyro: topic, message type, units and sign are platform settings
-    # (config/car.yaml: VESC IMU on /sensors/imu, deg/s; config/sim.yaml: no IMU).
-    imu_calibrate_bias: true
-    settle_time: 1.0            # [s] standing still before the run: gyro bias calibration
+    # IMU gyro: topic, message type, units, sign and bias calibration are platform
+    # settings (config/car.yaml: VESC IMU on /sensors/imu, deg/s; config/sim.yaml: no IMU).

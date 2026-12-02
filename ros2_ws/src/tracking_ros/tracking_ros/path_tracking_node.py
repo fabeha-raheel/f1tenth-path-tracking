@@ -6,13 +6,22 @@
 * builds the reference path (CSV file, start-relative CSV file or synthetic path),
 * subscribes to odometry, shifts the pose to the CG and computes the tracking
   errors (used for logging and the common performance metrics),
+* optionally (``heading_source: imu``) replaces the odometry heading by the IMU
+  gyro: the pose is dead-reckoned from the wheel speed and the gyro yaw rate.
+  On the car, the VESC odometry computes the yaw rate from the *commanded*
+  steering angle (v tan(delta) / wheelbase), which differs from the real yaw
+  rate when the steering calibration or the wheelbase is not exact; the
+  gyro measures it,
+* limits the steering command to the servo range of the VESC
+  (``steering_to_servo_gain/offset``, ``servo_min/max``), so the driver never
+  has to clip it,
 * runs the control loop, publishes the drive command and diagnostics,
 * runs ONCE: the run ends at the end of an open path or after ``laps`` laps of
   a closed path; the car is then stopped, the results are saved (see
   ``run_logger.py``) and the node exits.
 
 Run phases: waiting (no odometry yet) -> settling (optional, ``settle_time`` s of
-zero-speed commands, e.g. for the LQG's gyro bias calibration) -> running ->
+zero-speed commands, used for the gyro bias calibration) -> running ->
 stopping -> done (or aborted, if the controller reports it is not ready).
 
 A controller node subclasses it and implements ``setup_controller()``,
@@ -32,6 +41,7 @@ Reference path (one of):
 Subscribes:
     <pose_topic>      nav_msgs/Odometry  vehicle pose in the path frame
     <velocity_topic>  nav_msgs/Odometry  body-frame velocities (twist)
+    <imu_topic>       vesc_msgs/VescImuStamped or sensor_msgs/Imu (if the IMU is used)
 Publishes:
     <drive_topic>         ackermann_msgs/AckermannDriveStamped  steering + speed
     /<prefix>/path        nav_msgs/Path               reference path (RViz)
@@ -142,6 +152,19 @@ class PathTrackingNode(Node):
         self.declare_parameter("control_rate", 50.0)
         self.declare_parameter("max_steer", 0.4189)
         self.declare_parameter("cg_offset", 0.0)
+        # Heading source and IMU (gyro yaw rate)
+        self.declare_parameter("heading_source", "odom")   # odom | imu
+        self.declare_parameter("imu_topic", "/sensors/imu")
+        self.declare_parameter("imu_msg_type", "vesc")     # vesc (VescImuStamped) | imu (sensor_msgs/Imu)
+        self.declare_parameter("imu_yaw_rate_sign", 1.0)
+        self.declare_parameter("imu_yaw_rate_scale", math.pi / 180.0)
+        self.declare_parameter("imu_max_yaw_rate", 5.0)
+        self.declare_parameter("imu_calibrate_bias", True)
+        # VESC servo mapping (copy from f1tenth_stack/config/vesc.yaml); gain 0 = not used
+        self.declare_parameter("steering_to_servo_gain", 0.0)
+        self.declare_parameter("steering_to_servo_offset", 0.5)
+        self.declare_parameter("servo_min", 0.0)
+        self.declare_parameter("servo_max", 1.0)
         self.declare_parameter("m", defaults.m)
         self.declare_parameter("iz", defaults.iz)
         self.declare_parameter("lf", defaults.lf)
@@ -157,14 +180,32 @@ class PathTrackingNode(Node):
         self.dt = 1.0 / gp("control_rate")
         self.target_speed = gp("target_speed")
         self.max_steer = gp("max_steer")
+        self.steer_min, self.steer_max = self._steering_limits()
         self.cg_offset = gp("cg_offset")
         self.path_frame = gp("path_frame")
         self.laps = max(int(gp("laps")), 1)
         self.stop_duration = gp("stop_duration")
         self.settle_time = max(float(gp("settle_time")), 0.0)
 
+        # ---- IMU ----
+        self.heading_source = str(gp("heading_source")).lower()
+        if self.heading_source not in ("odom", "imu"):
+            raise ValueError(f"heading_source must be 'odom' or 'imu', got {self.heading_source!r}")
+        self.needs_imu = False         # set by a controller that uses the gyro itself (LQG)
+        self.imu_rate_raw: float | None = None   # latest gyro z [rad/s] (sign and scale applied)
+        self.imu_count = 0
+        self.gyro_bias = 0.0
+        self.gyro_rejected = 0
+        self._implausible = 0
+        self._bias_samples: list[float] = []
+        self.abort_reason: str | None = None   # set to stop the run safely
+        self.fused: list[float] | None = None    # dead-reckoned pose [x, y, yaw] (heading_source imu)
+        self._t_fused: float | None = None
+        self.r_gyro: float | None = None         # gyro yaw rate of the current step (None: not available)
+
         # ---- Controller (subclass) ----
         self.setup_controller()
+        self.use_imu_topic = self.heading_source == "imu" or self.needs_imu
 
         # ---- Reference path ----
         # self.path: CG tracking errors (logging, metrics); self.ctrl_path: an
@@ -184,7 +225,6 @@ class PathTrackingNode(Node):
 
         # ---- Run state: waiting -> settling -> running -> stopping -> done ----
         self.state = "waiting"
-        self.abort_reason: str | None = None   # set by a controller to stop the run safely
         self.end_reason = ""
         self.t0: float | None = None
         self.settle_start: float | None = None
@@ -205,13 +245,19 @@ class PathTrackingNode(Node):
         if vel_topic != pose_topic:
             self.create_subscription(Odometry, vel_topic, self._vel_cb, 10)
         self._same_topic = vel_topic == pose_topic
+        if self.use_imu_topic:
+            self._subscribe_imu()
         self.create_timer(self.dt, self._control_step)
         if self.path is not None:
             self._publish_path()
         self.get_logger().info(
             f"{self.CONTROLLER_NAME} node started: pose={pose_topic}, velocity={vel_topic}, "
-            f"drive={gp('drive_topic')}, speed={self.target_speed} m/s"
+            f"drive={gp('drive_topic')}, speed={self.target_speed} m/s, heading={self.heading_source}"
+            + (f", IMU={gp('imu_topic')}" if self.use_imu_topic else "")
         )
+        self.get_logger().info(f"Steering limits: [{self.steer_min:+.4f}, {self.steer_max:+.4f}] rad")
+        if self.use_imu_topic and gp("imu_calibrate_bias") and self.settle_time <= 0:
+            self.get_logger().warning("settle_time is 0: the gyro bias is not calibrated")
 
     # ------------------------------------------------------------------
     # To be implemented by the controller nodes
@@ -263,6 +309,101 @@ class PathTrackingNode(Node):
 
     def _now(self) -> float:
         return self.get_clock().now().nanoseconds * 1e-9
+
+    def _steering_limits(self) -> tuple[float, float]:
+        """Steering range [rad]: +-max_steer, narrowed to the VESC servo range if configured.
+
+        The VESC converts the steering angle to a servo position with
+        servo = gain * delta + offset and clips it to [servo_min, servo_max]. With a
+        negative gain (F1TENTH default), left steering (delta > 0) gives small servo values.
+        """
+        lo, hi = -float(self.max_steer), float(self.max_steer)
+        g = float(self.gp("steering_to_servo_gain"))
+        if g != 0.0:
+            o = float(self.gp("steering_to_servo_offset"))
+            a, b = (float(self.gp("servo_min")) - o) / g, (float(self.gp("servo_max")) - o) / g
+            margin = 1e-3  # [rad] stay just inside, so rounding never triggers the driver's clipping
+            lo, hi = max(lo, min(a, b) + margin), min(hi, max(a, b) - margin)
+            if lo >= 0.0 or hi <= 0.0:
+                raise ValueError(f"Servo limits leave no steering range ([{lo:.3f}, {hi:.3f}] rad): "
+                                 "check steering_to_servo_gain/offset and servo_min/max")
+        return lo, hi
+
+    def _subscribe_imu(self) -> None:
+        topic, msg_type = self.gp("imu_topic"), str(self.gp("imu_msg_type")).lower()
+        self._imu_gain = float(self.gp("imu_yaw_rate_sign")) * float(self.gp("imu_yaw_rate_scale"))
+        if msg_type == "vesc":
+            try:
+                from vesc_msgs.msg import VescImuStamped
+            except ImportError as exc:
+                raise RuntimeError(
+                    "imu_msg_type is 'vesc' but vesc_msgs is not available: source the F1TENTH "
+                    "driver workspace, or set imu_msg_type: imu (sensor_msgs/Imu)") from exc
+            self.create_subscription(VescImuStamped, topic, lambda m: self._imu_cb(m.imu.angular_velocity.z), 50)
+        elif msg_type == "imu":
+            from sensor_msgs.msg import Imu
+            self.create_subscription(Imu, topic, lambda m: self._imu_cb(m.angular_velocity.z), 50)
+        else:
+            raise ValueError(f"imu_msg_type must be 'vesc' or 'imu', got {msg_type!r}")
+
+    def _imu_cb(self, gyro_z: float) -> None:
+        self.imu_rate_raw = self._imu_gain * float(gyro_z)
+        self.imu_count += 1
+
+    def gyro_rate(self) -> float | None:
+        """Bias-corrected gyro yaw rate [rad/s], or None if there is no plausible reading.
+        Called once per control step; controllers read ``self.r_gyro``."""
+        if self.imu_rate_raw is None:
+            return None
+        r = self.imu_rate_raw - self.gyro_bias
+        limit = float(self.gp("imu_max_yaw_rate"))
+        if abs(r) <= limit:
+            self._implausible = 0
+            return r
+        self.gyro_rejected += 1
+        self._implausible += 1
+        if self._implausible >= 10 and self.state == "running":  # 0.2 s at 50 Hz
+            self.abort_reason = (
+                f"gyro yaw rate {r:+.1f} rad/s above imu_max_yaw_rate ({limit} rad/s) for 0.2 s: "
+                "check imu_yaw_rate_scale (the VESC gyro is in deg/s: 0.0174533)")
+        return None
+
+    def _imu_ready(self) -> tuple[bool, str]:
+        """IMU checks at the end of the settling phase (gyro bias calibration)."""
+        if not self.use_imu_topic:
+            return True, ""
+        if self.imu_count == 0:
+            return False, (f"no IMU messages on {self.gp('imu_topic')} (check imu_topic / imu_msg_type, "
+                           "or set heading_source: odom and use_imu: false)")
+        if self.gp("imu_calibrate_bias") and self._bias_samples:
+            self.gyro_bias = float(sum(self._bias_samples) / len(self._bias_samples))
+            self.get_logger().info(f"Gyro bias: {self.gyro_bias:+.4f} rad/s ({len(self._bias_samples)} samples)")
+            if abs(self.gyro_bias) > 0.2:
+                return False, (f"gyro bias {self.gyro_bias:+.3f} rad/s is implausibly large: the car moved "
+                               "during settling, or imu_yaw_rate_scale is wrong (the VESC gyro is in deg/s: 0.0174533)")
+        return True, ""
+
+    def _update_fused_pose(self, x: float, y: float, yaw: float, vx: float, r_odom: float,
+                           r_gyro: float | None, now: float) -> None:
+        """Dead reckoning of the pose-frame origin with the wheel speed and the gyro yaw rate.
+
+        Before the run (waiting, settling) the pose follows the odometry; from the start of
+        the run, the heading is integrated from the gyro (the odometry yaw rate is used for
+        a step without a plausible gyro reading).
+        """
+        if self.fused is None or self.state in ("waiting", "settling"):
+            self.fused, self._t_fused = [x, y, yaw], now
+            return
+        dt = min(max(now - self._t_fused, 0.0), 0.2)
+        self._t_fused = now
+        r = r_gyro if r_gyro is not None else r_odom
+        yaw_mid = self.fused[2] + 0.5 * r * dt
+        self.fused[0] += vx * math.cos(yaw_mid) * dt
+        self.fused[1] += vx * math.sin(yaw_mid) * dt
+        self.fused[2] = math.atan2(math.sin(self.fused[2] + r * dt), math.cos(self.fused[2] + r * dt))
+
+    def steering_applied(self, delta: float) -> None:
+        """Called with the steering command actually sent (after all limits)."""
 
     def _set_path(self, x, y, closed: bool | None, source: str) -> None:
         if closed is None:
@@ -345,17 +486,28 @@ class PathTrackingNode(Node):
 
         pose = self.pose_msg.pose.pose
         twist = self.vel_msg.twist.twist
-        yaw = yaw_from_quaternion(pose.orientation)
+        yaw_odom = yaw_from_quaternion(pose.orientation)
+        vx, vy_raw, r_odom = twist.linear.x, twist.linear.y, twist.angular.z
+        now = self._now()
+
+        # Yaw rate and pose: odometry, or dead reckoning with the gyro (heading_source: imu)
+        r_gyro = self.gyro_rate() if self.use_imu_topic else None
+        self.r_gyro = r_gyro   # for the controller (one plausibility check per step)
+        if self.heading_source == "imu":
+            self._update_fused_pose(pose.position.x, pose.position.y, yaw_odom, vx, r_odom, r_gyro, now)
+            px, py, yaw = self.fused
+            r = r_gyro if r_gyro is not None else r_odom
+        else:
+            px, py, yaw = pose.position.x, pose.position.y, yaw_odom
+            r = r_odom
         c, s = math.cos(yaw), math.sin(yaw)
-        vx, vy_raw, r = twist.linear.x, twist.linear.y, twist.angular.z
 
         # Pose frame origin -> CG -> rear axle
-        x_cg = pose.position.x + self.cg_offset * c
-        y_cg = pose.position.y + self.cg_offset * s
+        x_cg = px + self.cg_offset * c
+        y_cg = py + self.cg_offset * s
         vy_cg = vy_raw + self.cg_offset * r
         x_rear, y_rear = x_cg - self.vehicle.lr * c, y_cg - self.vehicle.lr * s
 
-        now = self._now()
         if self.state == "waiting":
             if self.path is None:
                 self._make_path_at_pose(x_cg, y_cg, yaw)
@@ -369,11 +521,15 @@ class PathTrackingNode(Node):
         state = VehicleState(x_cg, y_cg, x_rear, y_rear, yaw, vx, vy_cg, r, err)
 
         if self.state == "settling":
+            if self.use_imu_topic and self.imu_rate_raw is not None:
+                self._bias_samples.append(self.imu_rate_raw)
             self.settle_sample(state)
             self._publish_drive(0.0, 0.0)
             if now - self.settle_start < self.settle_time:
                 return
-            ok, reason = self.ready()
+            ok, reason = self._imu_ready()
+            if ok:
+                ok, reason = self.ready()
             if not ok:
                 self.get_logger().error(f"Run aborted: {reason}")
                 self.end_reason = f"aborted: {reason}"
@@ -407,8 +563,8 @@ class PathTrackingNode(Node):
                 self.state = "done"  # run() saves the results and exits
         else:
             delta = float(self.compute_steering(state))
-            if self.max_steer is not None:
-                delta = min(max(delta, -self.max_steer), self.max_steer)
+            delta = min(max(delta, self.steer_min), self.steer_max)
+            self.steering_applied(delta)
             speed = self.target_speed
 
         self._publish_drive(delta, speed)
@@ -417,12 +573,17 @@ class PathTrackingNode(Node):
         )
         # controller-specific columns only while the controller runs (empty = NaN when stopping)
         extra = self.extra_log() if self.state == "running" else {}
+        sensors = {}
+        if self.use_imu_topic:
+            sensors["r_imu"] = r_gyro if r_gyro is not None else math.nan
+        if self.heading_source == "imu":
+            sensors.update(x_odom=pose.position.x, y_odom=pose.position.y, yaw_odom=yaw_odom)
         self.run_log.log(
-            t=now - self.t0, x=pose.position.x, y=pose.position.y, yaw=yaw,
-            vx=vx, vy=vy_raw, yaw_rate=r, x_cg=x_cg, y_cg=y_cg,
+            t=now - self.t0, x=px, y=py, yaw=yaw,
+            vx=vx, vy=vy_raw, yaw_rate=r_odom, x_cg=x_cg, y_cg=y_cg,
             s=err.s, progress=self.progress,
             e1=err.e1, e1_dot=err.e1_dot, e2=err.e2, e2_dot=err.e2_dot, kappa=err.kappa,
-            delta=delta, speed_cmd=speed, **extra,
+            delta=delta, speed_cmd=speed, **sensors, **extra,
         )
 
     # ------------------------------------------------------------------
@@ -463,16 +624,23 @@ class PathTrackingNode(Node):
             "Path type": f"closed loop, {self.laps} lap(s)" if self.path.closed else "open path",
             "Path length": f"{self.path.length:.2f} m",
             "Pose topic / frame": f"{gp('pose_topic')} / {self.path_frame}",
+            "Heading source": ("IMU gyro (pose dead-reckoned from wheel speed + gyro)"
+                               if self.heading_source == "imu" else "odometry"),
+            "IMU topic / gyro bias": (f"{gp('imu_topic')} ({gp('imu_msg_type')}, scale "
+                                      f"{self._imu_gain:+.6g}) / {self.gyro_bias:+.4f} rad/s, "
+                                      f"{self.gyro_rejected} implausible readings rejected"
+                                      if self.use_imu_topic else "not used"),
             "Pose frame": self.path_frame,
             "Target speed": f"{self.target_speed} m/s",
             "Control rate": f"{gp('control_rate')} Hz",
             **self.controller_info(),
             "Max steer": f"{self.max_steer} rad",
+            "Steering limits (incl. servo range)": f"[{self.steer_min:+.4f}, {self.steer_max:+.4f}] rad",
             "CG offset": f"{self.cg_offset} m",
             "Vehicle (m, iz, lf, lr, c_af, c_ar)": ", ".join(
                 f"{gp(k):g}" for k in ("m", "iz", "lf", "lr", "c_af", "c_ar")
             ),
-            "max_steer": self.max_steer,
+            "max_steer": [self.steer_min, self.steer_max],
         }
         metadata = {
             "run_name": name,
@@ -490,6 +658,13 @@ class PathTrackingNode(Node):
             "target_speed_mps": float(self.target_speed),
             "dt": float(self.dt),
             "max_steer_rad": self.max_steer,
+            "steering_limits_rad": [self.steer_min, self.steer_max],
+            "heading_source": self.heading_source,
+            "imu": ({k: gp(k) for k in ("imu_topic", "imu_msg_type", "imu_yaw_rate_sign", "imu_yaw_rate_scale",
+                                        "imu_max_yaw_rate")} | {"gyro_bias_rad_s": self.gyro_bias,
+                                                                "gyro_samples_rejected": self.gyro_rejected}
+                    if self.use_imu_topic else None),
+            "servo": {k: gp(k) for k in ("steering_to_servo_gain", "steering_to_servo_offset", "servo_min", "servo_max")},
             "vehicle": {k: float(gp(k)) for k in ("m", "iz", "lf", "lr", "c_af", "c_ar")},
             "cg_offset_m": float(self.cg_offset),
         }

@@ -271,7 +271,7 @@ Parameters come from two files in `ros2_ws/src/tracking_ros/config/` (with `--sy
 | Controller file | Parameters |
 |---|---|
 | `lqr.yaml` | `q_diag` (diag(Q) for `[e1, ė1, e2, ė2]`), `r`, `min_speed` (gain scheduling) |
-| `lqg.yaml` | LQR weights as above, Kalman filter `w_diag`, `v_diag`, `imu_calibrate_bias`, `settle_time`. The IMU settings (`use_imu`, `imu_topic`, `imu_msg_type`, `imu_yaw_rate_sign`, `imu_yaw_rate_scale`, `imu_max_yaw_rate`) are in `car.yaml` / `sim.yaml` |
+| `lqg.yaml` | LQR weights as above, Kalman filter `w_diag`, `v_diag`, `settle_time`. The IMU settings (`use_imu`, `imu_topic`, `imu_msg_type`, `imu_yaw_rate_sign`, `imu_yaw_rate_scale`, `imu_max_yaw_rate`, `imu_calibrate_bias`), `heading_source` and the servo range (`steering_to_servo_gain/offset`, `servo_min/max`) are in `car.yaml` / `sim.yaml` |
 | `pure_pursuit.yaml` | `lookahead` [m], `lookahead_gain` [s], `lookahead_min`, `lookahead_max` [m] |
 | `stanley.yaml` | `k` (cross-track gain) [1/s], `k_soft` (softening speed) [m/s] |
 
@@ -283,11 +283,12 @@ The same nodes run on the car with `config/car.yaml`. It uses only topics from t
 
 | Signal | Topic | Source |
 |---|---|---|
-| Pose | `/odom` | VESC wheel odometry (frame `odom`) |
-| Velocities | `/odom` | VESC wheel odometry (`vx` and a kinematic yaw rate; `vy` is not measured) |
+| Pose | `/odom` + `/sensors/imu` | Dead-reckoned in the node from the wheel speed and the IMU gyro (`heading_source: imu`), frame `odom` |
+| Velocities | `/odom` | VESC wheel odometry (`vx`; `vy` is not measured) |
+| Yaw rate | `/sensors/imu` | VESC IMU gyro (`vesc_msgs/VescImuStamped`, deg/s) |
 | Drive command | `/drive` | `ackermann_mux` autonomous input |
 
-The test paths in `paths/` are placed at the car's start pose, so wheel odometry is enough to follow them. Odometry drifts over time (mostly in heading), so keep runs short (a few metres, one or two laps).
+The test paths in `paths/` are placed at the car's start pose, so dead reckoning is enough to follow them; keep runs short (a few metres, one or two laps). The heading comes from the gyro because the VESC odometry heading is computed from the *commanded* steering angle and was 10–18 % off on our car, which made the figure-8 fail (docs Section 5.3).
 
 ### 4.1 Setup on the car
 
@@ -304,6 +305,7 @@ Repeat Section 1 on the car's computer (clone, Python dependencies, `PYTHONPATH`
 - [ ] Positive steering command turns the wheels **left**.
 - [ ] Commanded steering angle matches the actual wheel angle; wheels are straight at 0 (servo offset).
 - [ ] `max_steer` in `config/car.yaml` matches the real mechanical limit (0.36 rad is a placeholder).
+- [ ] The servo values in `config/car.yaml` (`steering_to_servo_gain`, `steering_to_servo_offset`, `servo_min`, `servo_max`) are copied from the car's `f1tenth_stack/config/vesc.yaml`. The node then keeps the steering inside the servo range (startup message `Steering limits: [...]`), so the VESC driver never clips it.
 - [ ] A 1.0 m/s command gives ~1 m/s (time the car over a measured distance; checks `speed_to_erpm_gain`).
 - [ ] On `/odom`, `twist.linear.x` is positive when driving forward and `twist.angular.z` is positive in left turns.
 
@@ -411,14 +413,16 @@ The `results/` folder is created in the repository root (change it with `results
 | Column | Description |
 |---|---|
 | `t` | Time since the start of the run [s] |
-| `x`, `y`, `yaw` | Odometry pose (`base_link`, rear axle on the car) [m, m, rad] |
-| `vx`, `vy`, `yaw_rate` | Odometry velocities [m/s, m/s, rad/s] |
+| `x`, `y`, `yaw` | Pose used by the controller (`base_link`, rear axle on the car; with `heading_source: imu` dead-reckoned from wheel speed + gyro) [m, m, rad] |
+| `vx`, `vy`, `yaw_rate` | Odometry velocities (`yaw_rate`: the VESC's kinematic value) [m/s, m/s, rad/s] |
+| `r_imu` | Gyro yaw rate, bias removed (NaN if not plausible) [rad/s] (when the IMU is used) |
+| `x_odom`, `y_odom`, `yaw_odom` | VESC odometry pose, for comparison (with `heading_source: imu`) |
 | `x_cg`, `y_cg` | CG position [m] (the errors are always those of the CG, for every controller) |
 | `s`, `progress` | Arc length on the path, distance travelled along the path [m] |
 | `e1`, `e1_dot`, `e2`, `e2_dot`, `kappa` | Tracking errors and path curvature |
 | `delta`, `speed_cmd` | Steering [rad] and speed [m/s] commands |
 | LQR / LQG: `K1`..`K4`, `delta_fb`, `delta_ff` | Gain used at this step (gain scheduling), feedback and feedforward steering |
-| LQG: `r_imu`, `e1_meas`, `e2_meas`, `e2_dot_meas` | Measurements used by the Kalman filter (gyro bias removed) |
+| LQG: `e1_meas`, `e2_meas`, `e2_dot_meas` | Measurements used by the Kalman filter (gyro bias removed) |
 | LQG: `e1_hat`, `e1_dot_hat`, `e2_hat`, `e2_dot_hat` | Estimated error state |
 | LQG: `innov_e1`, `innov_e2`, `innov_e2_dot`, `P11`..`P44` | Innovations and estimate variances |
 | Pure pursuit: `lookahead`, `goal_x`, `goal_y`, `goal_y_local`, `kappa_pursuit`; Stanley: `e_fa`, `e_psi`, `heading_term`, `crosstrack_term` | Controller diagnostics |

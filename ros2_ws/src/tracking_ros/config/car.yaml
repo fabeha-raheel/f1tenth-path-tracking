@@ -43,7 +43,28 @@
     c_af: 47.137
     c_ar: 50.474
 
-    # IMU gyro, used by the LQG controller only (docs Section 5.4).
+    # Steering limits. The VESC converts the steering angle to a servo position,
+    # servo = steering_to_servo_gain * delta + steering_to_servo_offset, and CLIPS it
+    # to [servo_min, servo_max] (with a "servo command value ... below minimum limit"
+    # message). COPY these four values from the car's f1tenth_stack/config/vesc.yaml
+    # (steering_angle_to_servo_gain/offset, servo_min/max): the node then limits the
+    # steering itself, so the driver never clips. Defaults: f1tenth_system values,
+    # which allow +0.313 rad (left) and -0.263 rad (right). gain 0 disables this.
+    steering_to_servo_gain: -1.2135
+    steering_to_servo_offset: 0.5304
+    servo_min: 0.15
+    servo_max: 0.85
+
+    # Heading. The VESC odometry integrates the yaw rate v*tan(delta)/wheelbase from the
+    # COMMANDED steering angle (wheelbase 0.25 m in vesc.yaml), so its heading is wrong
+    # whenever the steering calibration is not exact (on this car the gyro measured
+    # 10-18 % more rotation than the odometry). With heading_source: imu the node
+    # dead-reckons the pose from the wheel speed and the IMU gyro instead (all controllers).
+    heading_source: imu       # imu | odom
+    settle_time: 1.0          # [s] standing still before the run: gyro bias calibration
+
+    # IMU gyro (docs Section 5.4): used for the heading (heading_source: imu) and by
+    # the LQG filter (use_imu).
     # The VESC driver publishes the IMU on /sensors/imu (vesc_msgs/VescImuStamped)
     # and /sensors/imu/raw (sensor_msgs/Imu). Both carry the gyro in deg/s, so the
     # scale pi/180 converts it to rad/s. Checks: turning the car LEFT by hand must
@@ -55,3 +76,4 @@
     imu_yaw_rate_sign: 1.0
     imu_yaw_rate_scale: 0.0174533
     imu_max_yaw_rate: 5.0       # [rad/s] larger readings are rejected (the car reaches ~2.5)
+    imu_calibrate_bias: true    # average the gyro during settle_time and subtract it

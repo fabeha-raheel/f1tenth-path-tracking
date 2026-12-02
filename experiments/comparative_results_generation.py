@@ -47,7 +47,7 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "ros2_ws" / "src" / "tracking_ros"))
-from tracking_ros.run_logger import compute_metrics  # noqa: E402  (no ROS dependency)
+from tracking_ros.run_logger import compute_metrics, steering_range  # noqa: E402  (no ROS dependency)
 
 # Fixed identity per controller (color + line style + marker): never depends on what is plotted.
 # Colors: validated categorical palette (slots 1-4); line style and marker add a second encoding.
@@ -94,7 +94,7 @@ class Run:
         self.date = meta.get("date", "")
         self.laps = int(meta.get("laps", 1))
         self.dt = float(meta.get("dt", 0.02))
-        self.max_steer = meta.get("max_steer_rad")
+        self.max_steer = meta.get("steering_limits_rad") or meta.get("max_steer_rad")  # [min, max] or symmetric
         self.path_length = float(meta.get("path_length_m", 0.0))
         self.closed = bool(meta.get("path_closed", True))
         self.data = self._load_csv(self.folder / f"{self.prefix}data.csv")
@@ -382,9 +382,10 @@ def make_figures(runs: list[Run], out: Path, seg: str) -> list[str]:
             def ts(ax, r, st, key=key, scale=scale):
                 m, x = lap_axis(r)
                 ax.plot(x, r.data[key][m] * scale, color=st["color"], ls=st["ls"], lw=1.3, label=st["label"])
-                if key == "delta" and r.max_steer:
-                    for sgn in (1, -1):
-                        ax.axhline(sgn * r.max_steer * scale, color=REF_COLOR, ls=":", lw=1)
+                lo, hi = steering_range(r.max_steer)
+                if key == "delta" and hi is not None:
+                    for lim in (lo, hi):
+                        ax.axhline(lim * scale, color=REF_COLOR, ls=":", lw=1)
                 if key == "vx":
                     ax.axhline(r.speed, color=REF_COLOR, ls=(0, (4, 3)), lw=1.2)
                 ax.set_xlabel("distance along the path [laps]")
