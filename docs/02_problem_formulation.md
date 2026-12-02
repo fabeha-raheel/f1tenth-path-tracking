@@ -161,7 +161,7 @@ Because $A$, $B_1$ and $B_2$ depend on $v_x$, they are recomputed at the measure
 
 **Controllability.** The pair $(A_d, B_{1d})$ is controllable (rank 4) at all tested speeds (0.5–5 m/s), so steering alone can place all four error states.
 
-**Curvature acts as a disturbance.** On a curve, $B_2\,\dot\psi_{\text{des}} \neq 0$. With state feedback alone, the errors settle at a nonzero equilibrium, i.e. the car tracks the curve with a steady **lateral offset**. A **feedforward** steering term based on $\kappa$ removes this offset ([Section 3.3.3](03_control_approaches.md#333-curvature-feedforward)).
+**Curvature acts as a disturbance.** On a curve, $B_2 \dot\psi_{\text{des}} \neq 0$. With state feedback alone, the errors settle at a nonzero equilibrium, i.e. the car tracks the curve with a steady **lateral offset**. A **feedforward** steering term based on $\kappa$ removes this offset ([Section 3.3.3](03_control_approaches.md#333-curvature-feedforward)).
 
 **Steady-state heading error.** Even with $e_1 = 0$ on a curve of constant curvature, the heading error settles at
 

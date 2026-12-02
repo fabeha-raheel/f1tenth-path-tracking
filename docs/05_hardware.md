@@ -104,7 +104,7 @@ Consequences:
 
 *Steering servo range*
 
-The VESC driver converts the steering angle to a servo position, $\text{servo} = g\,\delta + o$, and **clips** it to `[servo_min, servo_max]` ("servo command value ... below minimum limit ..., clipping"). With the `f1tenth_system` defaults ($g = -1.2135$, $o = 0.5304$, range 0.15–0.85) the servo range allows only **+0.313 rad (left)** and **−0.263 rad (right)**, less than `max_steer: 0.36`. The node limits the steering to this range itself, so the driver never clips (the Kalman filter must also know the steering that was really applied).
+The VESC driver converts the steering angle to a servo position, $\text{servo} = g \delta + o$, and **clips** it to `[servo_min, servo_max]` ("servo command value ... below minimum limit ..., clipping"). With the `f1tenth_system` defaults ($g = -1.2135$, $o = 0.5304$, range 0.15–0.85) the servo range allows only **+0.313 rad (left)** and **−0.263 rad (right)**, less than `max_steer: 0.36`. The node limits the steering to this range itself, so the driver never clips (the Kalman filter must also know the steering that was really applied).
 
 - [ ] Copy `steering_angle_to_servo_gain`, `steering_angle_to_servo_offset`, `servo_min` and `servo_max` from the car's `f1tenth_stack/config/vesc.yaml` into `steering_to_servo_gain`, `steering_to_servo_offset`, `servo_min`, `servo_max` in `config/car.yaml`. The node prints the resulting `Steering limits` at startup.
 
@@ -320,7 +320,7 @@ The issues below were met while bringing the controllers onto the car, in the or
 
 - **Issue.** The controllers could command steering angles that the VESC driver cannot pass to the servo.
 - **Observed.** The `vesc_driver_node` reported `servo command value (...) below minimum limit (0.15), clipping`.
-- **Cause.** The driver maps the angle to a servo position, $\text{servo} = -1.2135\,\delta + 0.5304$, and clips it to [0.15, 0.85] (`vesc.yaml`). This allows only +0.313 rad (left) and −0.263 rad (right), while the controllers used `max_steer: 0.36`. Clipping also meant that the LQG's Kalman filter predicted with a steering angle that was never applied.
+- **Cause.** The driver maps the angle to a servo position, $\text{servo} = -1.2135 \delta + 0.5304$, and clips it to [0.15, 0.85] (`vesc.yaml`). This allows only +0.313 rad (left) and −0.263 rad (right), while the controllers used `max_steer: 0.36`. Clipping also meant that the LQG's Kalman filter predicted with a steering angle that was never applied.
 - **Solution.** The servo mapping and range are copied into `config/car.yaml` (`steering_to_servo_gain/offset`, `servo_min/max`). The node computes the steering range from them (printed at startup as `Steering limits`), limits every command to it, so the driver never clips, and gives the LQG the steering that was actually sent. Plots and the saturation metric use the real, asymmetric limits.
 
 ### Issue 9: Repeated experiments and lost results

@@ -129,7 +129,7 @@ The Stanley controller [4, 5] was developed for the Stanford vehicle that won th
 
 The signs follow this project's conventions ([Section 2.3](02_problem_formulation.md#23-tracking-errors)).
 
-**How it works.** The first term turns the wheels parallel to the path. The second steers the wheels toward the path, with an angle that shrinks as the speed grows. With the kinematic model and small errors, $\dot e_{fa} \approx -k\, e_{fa}$ for $v \gg k_s$ [5], so the front-axle error decays exponentially with time constant $1/k$, **independent of speed**. The $\arctan$ limits the correction to ±90°, so even very large offsets give bounded commands.
+**How it works.** The first term turns the wheels parallel to the path. The second steers the wheels toward the path, with an angle that shrinks as the speed grows. With the kinematic model and small errors, $\dot e_{fa} \approx -k  e_{fa}$ for $v \gg k_s$ [5], so the front-axle error decays exponentially with time constant $1/k$, **independent of speed**. The $\arctan$ limits the correction to ±90°, so even very large offsets give bounded commands.
 
 **Steady state on a circle.** With the kinematic model, Stanley converges with its **front axle exactly on the path**. The required steering $\arcsin(L/R)$ comes entirely from the heading term, so no feedforward is needed. The CG then lies $R - \sqrt{R^2 - L^2 + l_r^2}$ **inside** the path (−2.7 cm for $R = 1.5$ m, −4.1 cm for $R = 1$ m). As with pure pursuit, understeer adds an outward error at higher speed.
 
@@ -176,7 +176,7 @@ The gain $K = [k_1,\ k_2,\ k_3,\ k_4]$ minimizes the infinite-horizon discrete-t
 J = \sum_{k=0}^{\infty} \left( \mathbf{x}_k^\top Q\, \mathbf{x}_k + R\, \delta_k^2 \right)
 ```
 
-subject to the discretized error dynamics $\mathbf{x}_{k+1} = A_d \mathbf{x}_k + B_{1d}\,\delta_k$ ([Section 2.4](02_problem_formulation.md#24-error-dynamics)). The curvature term $B_{2d}\dot\psi_{\text{des}}$ is handled by the feedforward and is not part of this design.
+subject to the discretized error dynamics $\mathbf{x}_{k+1} = A_d \mathbf{x}_k + B_{1d} \delta_k$ ([Section 2.4](02_problem_formulation.md#24-error-dynamics)). The curvature term $B_{2d}\dot\psi_{\text{des}}$ is handled by the feedforward and is not part of this design.
 
 - $Q = \operatorname{diag}(q_1, q_2, q_3, q_4) \succeq 0$ weights the four error states.
 - $R > 0$ weights the steering effort.
