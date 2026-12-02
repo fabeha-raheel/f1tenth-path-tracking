@@ -17,7 +17,7 @@
   "note": "Matrices at the target speed. The controller runs a time-varying Kalman filter and recomputes the LQR gain at the measured speed every step.",
   "min_speed": 0.5,
   "imu_topic": "/sensors/imu/raw",
-  "gyro_bias_rad_s": 0.4565899188701923,
+  "gyro_bias_rad_s": 0.45541616586538464,
   "vx": 1.5,
   "dt": 0.02,
   "A": [

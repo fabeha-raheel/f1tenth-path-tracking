@@ -7,9 +7,9 @@
 | Setting | Value |
 |---|---|
 | Controller | LQG |
-| Date | 2026-12-02 14:12:02 |
+| Date | 2026-12-02 14:53:13 |
 | Platform | car |
-| Run ended | completed |
+| Run ended | interrupted before completion |
 | Path | /home/cortxlab-2/f1tenth-path-tracking/paths/circle_r1.0m.csv (relative to start pose) |
 | Path type | closed loop, 2 lap(s) |
 | Path length | 6.28 m |
@@ -21,7 +21,7 @@
 | W (diag) | [1e-06, 0.001, 1e-06, 0.01] |
 | V (diag) | [0.0001, 0.0001, 0.0025] |
 | Measurements | e1, e2, e2_dot (IMU) |
-| IMU topic / gyro bias | /sensors/imu/raw / +0.4566 rad/s |
+| IMU topic / gyro bias | /sensors/imu/raw / +0.4554 rad/s |
 | Min speed (gain scheduling) | 0.5 m/s |
 | LQR gain K at target speed | [2.9210, 0.0954, 1.2675, 0.0164] |
 | Max steer | 0.36 rad |
@@ -30,20 +30,20 @@
 
 ## Results
 
-| Metric | Full run | Lap 1 | Lap 2 |
-|---|---|---|---|
-| Duration | 7.64 s | 4.02 s | 3.60 s |
-| RMS lateral error e1 | 12.59 cm | 11.58 cm | 13.64 cm |
-| Max \|e1\| | 14.04 cm | 13.76 cm | 14.04 cm |
-| RMS heading error e2 | 0.1670 rad | 0.1518 rad | 0.1824 rad |
-| Max \|e2\| | 0.2028 rad | 0.2003 rad | 0.2028 rad |
-| RMS steering | 0.2766 rad | 0.2674 rad | 0.2864 rad |
-| RMS steering rate | 0.359 rad/s | 0.392 rad/s | 0.318 rad/s |
-| Mean speed (measured) | 1.40 m/s | 1.35 m/s | 1.46 m/s |
-| RMS speed error | 0.263 m/s | 0.360 m/s | 0.042 m/s |
-| Steering saturated | 0.0 % of the time | 0.0 % of the time | 0.0 % of the time |
+| Metric | Full run | Lap 1 |
+|---|---|---|
+| Duration | 8.84 s | 8.84 s |
+| RMS lateral error e1 | 216.98 cm | 216.98 cm |
+| Max \|e1\| | 253.87 cm | 253.87 cm |
+| RMS heading error e2 | 1.2394 rad | 1.2394 rad |
+| Max \|e2\| | 1.5360 rad | 1.5360 rad |
+| RMS steering | 0.3493 rad | 0.3493 rad |
+| RMS steering rate | 3.070 rad/s | 3.070 rad/s |
+| Mean speed (measured) | 0.37 m/s | 0.37 m/s |
+| RMS speed error | 1.252 m/s | 1.252 m/s |
+| Steering saturated | 93.2 % of the time | 93.2 % of the time |
 
-Laps completed: 2
+Laps completed: 0
 
 ## Files
 

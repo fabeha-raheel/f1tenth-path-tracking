@@ -7,9 +7,9 @@
 | Setting | Value |
 |---|---|
 | Controller | LQG |
-| Date | 2026-12-02 14:11:44 |
+| Date | 2026-12-02 14:49:41 |
 | Platform | car |
-| Run ended | completed |
+| Run ended | interrupted before completion |
 | Path | /home/cortxlab-2/f1tenth-path-tracking/paths/circle_r1.0m.csv (relative to start pose) |
 | Path type | closed loop, 2 lap(s) |
 | Path length | 6.28 m |
@@ -21,7 +21,7 @@
 | W (diag) | [1e-06, 0.001, 1e-06, 0.01] |
 | V (diag) | [0.0001, 0.0001, 0.0025] |
 | Measurements | e1, e2, e2_dot (IMU) |
-| IMU topic / gyro bias | /sensors/imu/raw / +0.4388 rad/s |
+| IMU topic / gyro bias | /sensors/imu/raw / +0.4452 rad/s |
 | Min speed (gain scheduling) | 0.5 m/s |
 | LQR gain K at target speed | [2.9951, 0.0669, 1.2709, 0.0113] |
 | Max steer | 0.36 rad |
@@ -30,20 +30,20 @@
 
 ## Results
 
-| Metric | Full run | Lap 1 | Lap 2 |
-|---|---|---|---|
-| Duration | 11.82 s | 6.06 s | 5.74 s |
-| RMS lateral error e1 | 7.84 cm | 7.44 cm | 8.24 cm |
-| Max \|e1\| | 8.54 cm | 8.49 cm | 8.54 cm |
-| RMS heading error e2 | 0.1674 rad | 0.1580 rad | 0.1767 rad |
-| Max \|e2\| | 0.1871 rad | 0.1840 rad | 0.1871 rad |
-| RMS steering | 0.2637 rad | 0.2577 rad | 0.2699 rad |
-| RMS steering rate | 0.184 rad/s | 0.215 rad/s | 0.143 rad/s |
-| Mean speed (measured) | 0.96 m/s | 0.94 m/s | 0.98 m/s |
-| RMS speed error | 0.130 m/s | 0.180 m/s | 0.024 m/s |
-| Steering saturated | 0.0 % of the time | 0.0 % of the time | 0.0 % of the time |
+| Metric | Full run | Lap 1 |
+|---|---|---|
+| Duration | 37.04 s | 37.04 s |
+| RMS lateral error e1 | 392.58 cm | 392.58 cm |
+| Max \|e1\| | 421.42 cm | 421.42 cm |
+| RMS heading error e2 | 1.4323 rad | 1.4323 rad |
+| Max \|e2\| | 1.6781 rad | 1.6781 rad |
+| RMS steering | 0.3547 rad | 0.3547 rad |
+| RMS steering rate | 2.482 rad/s | 2.482 rad/s |
+| Mean speed (measured) | 0.14 m/s | 0.14 m/s |
+| RMS speed error | 0.914 m/s | 0.914 m/s |
+| Steering saturated | 96.2 % of the time | 96.2 % of the time |
 
-Laps completed: 2
+Laps completed: 0
 
 ## Files
 
