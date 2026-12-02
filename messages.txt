@@ -2,10 +2,12 @@ cortxlab-2@cortxlab-2:~$ ros2 topic info /sensors/imu
 Type: vesc_msgs/msg/VescImuStamped
 Publisher count: 1
 Subscription count: 0
+
 cortxlab-2@cortxlab-2:~$ ros2 topic info /sensors/imu/raw
 Type: sensor_msgs/msg/Imu
 Publisher count: 1
 Subscription count: 0
+
 cortxlab-2@cortxlab-2:~$ ros2 topic info /odom
 Type: nav_msgs/msg/Odometry
 Publisher count: 1
