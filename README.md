@@ -12,7 +12,7 @@ Detailed documentation (vehicle modelling, problem formulation, controller desig
 2. [Path Tracking Problem Formulation](docs/02_problem_formulation.md)
 3. [Path Tracking Control Approaches](docs/03_control_approaches.md)
 4. [Simulation Setup and Testing](docs/04_simulation.md)
-5. [Hardware Setup and Testing](docs/05_hardware.md)
+5. [Hardware Setup and Testing](docs/05_hardware.md), including the [hardware challenges and solutions](docs/05_hardware.md#58-hardware-challenges-and-solutions)
 
 ## Repository Structure
 
@@ -511,7 +511,13 @@ python3 experiments/run_figure8_tests.py --note "lab floor, battery 2"          
 python3 experiments/run_circle_tests.py --campaign sim_check --platform sim --yes  # simulator, no prompts
 ```
 
-Both scripts use `experiments/run_campaign.py`, which can also run any other combination directly:
+**Pure pursuit baseline** (kinematic model): circle and figure-8 at 1.0 and 2.0 m/s, 2 laps each, from the same start marks (the script says when to move to the figure-8 mark). When it finishes, it compares pure pursuit with the recorded LQR and LQG runs (first lap, 1.0 and 2.0 m/s; LQR and LQG are not re-run) in `results/final_report/comparison_pure_pursuit_lap1/`:
+
+```bash
+python3 experiments/run_pure_pursuit_tests.py
+```
+
+All three scripts use `experiments/run_campaign.py`, which can also run any other combination directly:
 
 ```bash
 python3 experiments/run_campaign.py --campaign final_report --dry-run                        # show all launch commands
@@ -530,6 +536,7 @@ results/final_report/
 ├── DBM_LQG/
 │   ├── Circle/...                # LQG runs also contain _estimation.png
 │   └── Figure8/...
+├── KBM_PurePursuit/Circle/..., KBM_PurePursuit/Figure8/...
 └── _previous_attempts/           # earlier attempts of repeated experiments
 ```
 
@@ -542,6 +549,9 @@ python3 experiments/comparative_results_generation.py results/final_report
 # several folders, a chosen output folder and segment:
 python3 experiments/comparative_results_generation.py results/final_report/DBM_LQR results/final_report/DBM_LQG \
     --out results/final_report/comparison --segment last
+# first lap only, 1.0 and 2.0 m/s, LQR / LQG / pure pursuit (what run_pure_pursuit_tests.py generates):
+python3 experiments/comparative_results_generation.py results/final_report --segment lap1 --speeds 1.0 2.0 \
+    --controllers lqr lqg pure_pursuit --out results/final_report/comparison_pure_pursuit_lap1
 ```
 
 It searches the given folders for runs, recomputes all metrics from the logged data and writes to `<out>/` (default `<first folder>/comparison/`):
@@ -559,7 +569,7 @@ It searches the given folders for runs, recomputes all metrics from the logged d
 | `figures/lateral_error_<Path>.png`, `heading_error_…`, `steering_…`, `speed_…` | Time series vs distance along the path |
 | `figures/lqg_estimation_<Path>.png` | LQG measured vs estimated states per speed |
 
-`--segment` selects the data used for the tables and metric figures: `last` (default: the last lap, without the start from standstill), `full`, or `lap1`, `lap2`, ….
+`--segment` selects the lap used for the tables and the figures: `last` (default: the last lap, without the start from standstill), `full`, or `lap1`, `lap2`, …. `--speeds` and `--controllers` select which runs are included (e.g. `--speeds 1.0 1.5 2.0` leaves out the old 0.5 m/s runs).
 
 ---
 

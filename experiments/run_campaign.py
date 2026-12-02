@@ -326,9 +326,14 @@ def main(argv=None, intro: str | None = None):
     if intro and not args.yes:
         print(intro)
 
-    i, last = 0, None
+    i, last, prev_path = 0, None, None
     while i < len(todo):
         e = todo[i]
+        if prev_path is not None and e.path != prev_path and not args.yes:
+            bar = "!" * 72
+            print(f"\n{bar}\n  NEW PATH: {PATHS[e.path].upper()}. Move the car to the {PATHS[e.path].upper()} "
+                  f"start mark.\n{bar}")
+        prev_path = e.path
         describe(e, len(exps))
         if args.yes:
             run_experiment(e, args, root)

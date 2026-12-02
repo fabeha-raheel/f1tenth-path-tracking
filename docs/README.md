@@ -14,7 +14,7 @@ For installation and the commands to run the simulations and hardware tests, see
 | [4. Simulation Setup and Testing](04_simulation.md) | ✅ |
 | [5. Hardware Setup and Testing](05_hardware.md) | ✅ |
 | 6. Results and Discussion | ⏳ Planned |
-| 7. Hardware-related Challenges, Tips & Lessons Learned | ⏳ Planned |
+| 7. Hardware-related Challenges, Tips & Lessons Learned | ✅ In [Section 5.8](05_hardware.md#58-hardware-challenges-and-solutions) |
 
 ## Notation and conventions
 
