@@ -7,7 +7,7 @@
 | Setting | Value |
 |---|---|
 | Controller | LQR |
-| Date | 2026-12-02 14:46:57 |
+| Date | 2026-12-02 15:25:47 |
 | Platform | car |
 | Run ended | completed |
 | Path | /home/cortxlab-2/f1tenth-path-tracking/paths/circle_r1.0m.csv (relative to start pose) |
@@ -28,15 +28,15 @@
 
 | Metric | Full run | Lap 1 | Lap 2 |
 |---|---|---|---|
-| Duration | 14.14 s | 7.36 s | 6.76 s |
-| RMS lateral error e1 | 2.85 cm | 2.73 cm | 2.97 cm |
-| Max \|e1\| | 2.99 cm | 2.99 cm | 2.99 cm |
-| RMS heading error e2 | 0.1619 rad | 0.1557 rad | 0.1684 rad |
-| Max \|e2\| | 0.1699 rad | 0.1699 rad | 0.1698 rad |
-| RMS steering | 0.2494 rad | 0.2436 rad | 0.2557 rad |
-| RMS steering rate | 0.069 rad/s | 0.074 rad/s | 0.062 rad/s |
-| Mean speed (measured) | 0.85 m/s | 0.81 m/s | 0.88 m/s |
-| RMS speed error | 0.205 m/s | 0.260 m/s | 0.120 m/s |
+| Duration | 16.72 s | 10.08 s | 6.62 s |
+| RMS lateral error e1 | 2.72 cm | 2.52 cm | 2.99 cm |
+| Max \|e1\| | 3.01 cm | 3.01 cm | 3.01 cm |
+| RMS heading error e2 | 0.1565 rad | 0.1483 rad | 0.1683 rad |
+| Max \|e2\| | 0.1699 rad | 0.1696 rad | 0.1699 rad |
+| RMS steering | 0.2443 rad | 0.2365 rad | 0.2557 rad |
+| RMS steering rate | 0.063 rad/s | 0.062 rad/s | 0.063 rad/s |
+| Mean speed (measured) | 0.72 m/s | 0.60 m/s | 0.90 m/s |
+| RMS speed error | 0.423 m/s | 0.538 m/s | 0.103 m/s |
 | Steering saturated | 0.0 % of the time | 0.0 % of the time | 0.0 % of the time |
 
 Laps completed: 2

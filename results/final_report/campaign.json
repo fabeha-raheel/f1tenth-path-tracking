@@ -19,5 +19,29 @@
   "laps": 2,
   "note": "",
   "created": "2026-12-02T14:07:44",
-  "git_commit": "e59c60f"
+  "git_commit": "e59c60f",
+  "sessions": [
+    {
+      "campaign": "final_report",
+      "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+      "platform": "car",
+      "controllers": [
+        "lqr",
+        "lqg"
+      ],
+      "paths": [
+        "circle"
+      ],
+      "speeds": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "radius": 1.0,
+      "laps": 2,
+      "note": "",
+      "created": "2026-12-02T15:24:19",
+      "git_commit": "4cef91c"
+    }
+  ]
 }

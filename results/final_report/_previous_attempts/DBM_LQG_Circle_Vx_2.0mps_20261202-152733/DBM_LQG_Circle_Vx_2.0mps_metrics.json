@@ -1,0 +1,62 @@
+{
+  "metadata": {
+    "run_name": "DBM_LQG_Circle_Vx_2.0mps",
+    "controller": "lqg",
+    "controller_name": "LQG",
+    "description": "DBM_LQG_Circle_Vx_2.0mps, car, 2 laps",
+    "date": "2026-12-02 14:54:08",
+    "platform": "car",
+    "run_ended": "interrupted before completion",
+    "path_file": "/home/cortxlab-2/f1tenth-path-tracking/paths/circle_r1.0m.csv",
+    "path_name": "circle_r1.0m",
+    "path_closed": true,
+    "path_length_m": 6.2824955105671325,
+    "laps": 2,
+    "target_speed_mps": 2.0,
+    "dt": 0.02,
+    "max_steer_rad": 0.36,
+    "vehicle": {
+      "m": 3.74,
+      "iz": 0.04712,
+      "lf": 0.15875,
+      "lr": 0.17145,
+      "c_af": 47.137,
+      "c_ar": 50.474
+    },
+    "cg_offset_m": 0.17145
+  },
+  "metrics": {
+    "full_run": {
+      "duration_s": 24.800037145614624,
+      "rms_e1_m": 1.82740650143261,
+      "max_abs_e1_m": 2.046156659511931,
+      "mean_e1_m": -1.655802151525164,
+      "rms_e2_rad": 1.2927759763763935,
+      "max_abs_e2_rad": 1.4262675145399653,
+      "rms_delta_rad": 0.3390787739088146,
+      "max_abs_delta_rad": 0.36,
+      "rms_delta_rate_rad_s": 1.9139026302241822,
+      "mean_vx_mps": 0.11696333235184093,
+      "rms_speed_error_mps": 1.9165809635276012,
+      "steering_saturation_pct": 85.89846897663175
+    },
+    "laps": [
+      {
+        "duration_s": 24.800037145614624,
+        "rms_e1_m": 1.82740650143261,
+        "max_abs_e1_m": 2.046156659511931,
+        "mean_e1_m": -1.655802151525164,
+        "rms_e2_rad": 1.2927759763763935,
+        "max_abs_e2_rad": 1.4262675145399653,
+        "rms_delta_rad": 0.3390787739088146,
+        "max_abs_delta_rad": 0.36,
+        "rms_delta_rate_rad_s": 1.9139026302241822,
+        "mean_vx_mps": 0.11696333235184093,
+        "rms_speed_error_mps": 1.9165809635276012,
+        "steering_saturation_pct": 85.89846897663175
+      },
+      null
+    ],
+    "laps_completed": 0
+  }
+}

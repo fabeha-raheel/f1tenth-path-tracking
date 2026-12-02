@@ -7,9 +7,9 @@
 | Setting | Value |
 |---|---|
 | Controller | LQG |
-| Date | 2026-12-02 14:53:13 |
+| Date | 2026-12-02 15:27:14 |
 | Platform | car |
-| Run ended | interrupted before completion |
+| Run ended | completed |
 | Path | /home/cortxlab-2/f1tenth-path-tracking/paths/circle_r1.0m.csv (relative to start pose) |
 | Path type | closed loop, 2 lap(s) |
 | Path length | 6.28 m |
@@ -21,7 +21,7 @@
 | W (diag) | [1e-06, 0.001, 1e-06, 0.01] |
 | V (diag) | [0.0001, 0.0001, 0.0025] |
 | Measurements | e1, e2, e2_dot (IMU) |
-| IMU topic / gyro bias | /sensors/imu/raw / +0.4554 rad/s |
+| IMU topic / gyro bias | /sensors/imu (vesc, scale +0.0174533) / +0.0080 rad/s, 0 implausible readings rejected |
 | Min speed (gain scheduling) | 0.5 m/s |
 | LQR gain K at target speed | [2.9210, 0.0954, 1.2675, 0.0164] |
 | Max steer | 0.36 rad |
@@ -30,20 +30,20 @@
 
 ## Results
 
-| Metric | Full run | Lap 1 |
-|---|---|---|
-| Duration | 8.84 s | 8.84 s |
-| RMS lateral error e1 | 216.98 cm | 216.98 cm |
-| Max \|e1\| | 253.87 cm | 253.87 cm |
-| RMS heading error e2 | 1.2394 rad | 1.2394 rad |
-| Max \|e2\| | 1.5360 rad | 1.5360 rad |
-| RMS steering | 0.3493 rad | 0.3493 rad |
-| RMS steering rate | 3.070 rad/s | 3.070 rad/s |
-| Mean speed (measured) | 0.37 m/s | 0.37 m/s |
-| RMS speed error | 1.252 m/s | 1.252 m/s |
-| Steering saturated | 93.2 % of the time | 93.2 % of the time |
+| Metric | Full run | Lap 1 | Lap 2 |
+|---|---|---|---|
+| Duration | 9.32 s | 4.96 s | 4.34 s |
+| RMS lateral error e1 | 4.70 cm | 4.44 cm | 4.98 cm |
+| Max \|e1\| | 5.15 cm | 5.15 cm | 5.13 cm |
+| RMS heading error e2 | 0.1577 rad | 0.1490 rad | 0.1671 rad |
+| Max \|e2\| | 0.1734 rad | 0.1722 rad | 0.1734 rad |
+| RMS steering | 0.2528 rad | 0.2454 rad | 0.2609 rad |
+| RMS steering rate | 0.068 rad/s | 0.077 rad/s | 0.057 rad/s |
+| Mean speed (measured) | 1.26 m/s | 1.19 m/s | 1.34 m/s |
+| RMS speed error | 0.355 m/s | 0.461 m/s | 0.165 m/s |
+| Steering saturated | 0.0 % of the time | 0.0 % of the time | 0.0 % of the time |
 
-Laps completed: 0
+Laps completed: 2
 
 ## Files
 
