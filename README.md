@@ -271,7 +271,7 @@ Parameters come from two files in `ros2_ws/src/tracking_ros/config/` (with `--sy
 | Controller file | Parameters |
 |---|---|
 | `lqr.yaml` | `q_diag` (diag(Q) for `[e1, ė1, e2, ė2]`), `r`, `min_speed` (gain scheduling) |
-| `lqg.yaml` | LQR weights as above, Kalman filter `w_diag`, `v_diag`, IMU settings (`use_imu`, `imu_topic`, `imu_yaw_rate_sign`, `imu_yaw_rate_scale`, `imu_calibrate_bias`), `settle_time` |
+| `lqg.yaml` | LQR weights as above, Kalman filter `w_diag`, `v_diag`, `imu_calibrate_bias`, `settle_time`. The IMU settings (`use_imu`, `imu_topic`, `imu_msg_type`, `imu_yaw_rate_sign`, `imu_yaw_rate_scale`, `imu_max_yaw_rate`) are in `car.yaml` / `sim.yaml` |
 | `pure_pursuit.yaml` | `lookahead` [m], `lookahead_gain` [s], `lookahead_min`, `lookahead_max` [m] |
 | `stanley.yaml` | `k` (cross-track gain) [1/s], `k_soft` (softening speed) [m/s] |
 
@@ -320,9 +320,9 @@ Repeat Section 1 on the car's computer (clone, Python dependencies, `PYTHONPATH`
 - [ ] `ros2 topic info /drive` shows `ackermann_mux` as a subscriber.
 
 **IMU (LQG only)** — set the results in `config/lqg.yaml`
-- [ ] `ros2 topic list | grep -i imu` shows the IMU topic (`sensor_msgs/Imu`); set `imu_topic`.
-- [ ] Turning the car **left** by hand gives a **positive** `angular_velocity.z` (`ros2 topic echo <imu_topic> --field angular_velocity.z`); otherwise set `imu_yaw_rate_sign: -1.0`.
-- [ ] Units are rad/s: while driving a 1 m circle at 1 m/s the value is about 1.0. If it is about 57, the driver publishes deg/s: set `imu_yaw_rate_scale: 0.0174533`.
+- [ ] `ros2 topic echo /sensors/imu --field imu.angular_velocity.z` shows data (`vesc_msgs/VescImuStamped` from the VESC driver; `imu_topic`, `imu_msg_type: vesc`).
+- [ ] Turning the car **left** by hand gives a **positive** value; otherwise set `imu_yaw_rate_sign: -1.0`.
+- [ ] Units: the VESC driver publishes **deg/s** (on `/sensors/imu` and `/sensors/imu/raw`), so `imu_yaw_rate_scale: 0.0174533` (π/180). Driving the 1 m circle at 1 m/s gives about 57 on the topic (= 1 rad/s). If the run stops with "gyro ... above imu_max_yaw_rate" or "gyro bias ... implausibly large", the scale is wrong.
 - [ ] At standstill the value is close to 0 (the remaining bias is calibrated automatically during the 1 s settling phase before each LQG run).
 - [ ] During a run, `ros2 topic hz /drive` stays at about 50 Hz.
 
@@ -377,7 +377,7 @@ To see the path in RViz, set the fixed frame to `odom` and add a **Path** displa
 Use the files in `paths/` with `path_relative:=true`, and set `target_speed` in `config/car.yaml`:
 
 1. Wheels off the ground: check the steering reacts sensibly to moving the car by hand.
-2. `straight_1.0m.csv`, then `straight_3.0m.csv` at `target_speed: 0.5`, then 1.0 m/s.
+2. `straight_1.0m.csv`, then `straight_3.0m.csv` at `target_speed: 1.0` (on carpet, 0.5 m/s is too slow to drive reliably).
 3. `circle_r2.0m.csv`, then `circle_r1.5m.csv` at 1.0 m/s.
 4. `figure8_r1.5m.csv` at 1.0 m/s.
 5. Tighter paths (`circle_r1.0m.csv`, `figure8_r1.0m.csv`) and higher speeds, increased gradually.
@@ -467,14 +467,14 @@ ros2 bag record -o stanley_car_run1 /stanley/errors /stanley/path /odom /drive
 
 ## 6. Experiment Campaign (final report)
 
-The final-report test matrix is **LQR and LQG** on the dynamic bicycle model, at **0.5, 1.0, 1.5 and 2.0 m/s**, **2 laps** each, on a **1.0 m circle** and a **1.0 m figure-8**. The circle and figure-8 tests need different start positions, so each has its own script:
+The final-report test matrix is **LQR and LQG** on the dynamic bicycle model, at **1.0, 1.5 and 2.0 m/s**, **2 laps** each, on a **1.0 m circle** and a **1.0 m figure-8**. The circle and figure-8 tests need different start positions, so each has its own script:
 
 | Script | Experiments (in this order) |
 |---|---|
-| `experiments/run_circle_tests.py` | `DBM_LQR_Circle_Vx_0.5mps` … `_2.0mps`, then `DBM_LQG_Circle_Vx_0.5mps` … `_2.0mps` (8) |
-| `experiments/run_figure8_tests.py` | `DBM_LQR_Figure8_Vx_0.5mps` … `_2.0mps`, then `DBM_LQG_Figure8_Vx_0.5mps` … `_2.0mps` (8) |
+| `experiments/run_circle_tests.py` | `DBM_LQR_Circle_Vx_1.0mps` … `_2.0mps`, then `DBM_LQG_Circle_Vx_1.0mps` … `_2.0mps` (6) |
+| `experiments/run_figure8_tests.py` | `DBM_LQR_Figure8_Vx_1.0mps` … `_2.0mps`, then `DBM_LQG_Figure8_Vx_1.0mps` … `_2.0mps` (6) |
 
-> Speeds above about 2 m/s are not feasible on a 1.0 m radius: the lateral acceleration $v^2/R$ exceeds the tire friction (about 1 g) above ~3 m/s, and the car cannot reach 5–7 m/s within the test area (see docs Section 5.6).
+> 0.5 m/s is not used: on carpet the car does not drive reliably that slowly. Speeds above about 2 m/s are not feasible on a 1.0 m radius: the lateral acceleration $v^2/R$ exceeds the tire friction (about 1 g) above ~3 m/s, and the car cannot reach 5–7 m/s within the test area (see docs Section 5.6).
 
 Before starting: do the pre-test checklist (Section 4.2, including the IMU checks), start the car drivers (`ros2 launch f1tenth_stack bringup_launch.py`), and in a second terminal:
 
@@ -488,7 +488,7 @@ python3 experiments/run_circle_tests.py
 
 1. Mark the car's start position **and heading** on the ground. Circle: the centre is 1.0 m to the car's left, free area about 3 m × 3 m. Figure-8: the car starts at the crossing point and drives the left loop first; free area about 3 m along the car × 5 m sideways.
 2. Put the car on the mark and type **y** (then Enter): the first experiment starts. Hold **RB** to drive; the car drives 2 laps, stops, and the results are saved.
-3. Pick up the car, put it back on the mark, and type **y** for the next experiment. Repeat until all 8 are done.
+3. Pick up the car, put it back on the mark, and type **y** for the next experiment. Repeat until all 6 are done.
 
 At each prompt: **y** = start the next experiment, **r** = repeat the previous one (its earlier attempt is kept in `_previous_attempts/`), **s** = skip the next one, **q** = quit. Enter alone does nothing. Ctrl+C aborts a running experiment (its data is saved and it is offered again).
 
@@ -521,7 +521,7 @@ results/final_report/
 ├── campaign.json                 # campaign settings (+ git commit)
 ├── campaign_log.csv              # one line per attempt: status, laps, last-lap RMS / max e1, RMS e2
 ├── DBM_LQR/
-│   ├── Circle/DBM_LQR_Circle_Vx_0.5mps/DBM_LQR_Circle_Vx_0.5mps_data.csv (+ _model.json, _trajectory.png, ...)
+│   ├── Circle/DBM_LQR_Circle_Vx_1.0mps/DBM_LQR_Circle_Vx_1.0mps_data.csv (+ _model.json, _trajectory.png, ...)
 │   └── Figure8/...
 ├── DBM_LQG/
 │   ├── Circle/...                # LQG runs also contain _estimation.png

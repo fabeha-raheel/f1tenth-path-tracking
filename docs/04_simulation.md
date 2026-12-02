@@ -101,8 +101,8 @@ All controller nodes are built on the same base node (`path_tracking_node.py`). 
 
 Parameters are loaded in three layers (`launch/tracking.launch.py`), each overriding the previous:
 
-1. **Platform file** `config/sim.yaml`: topics (`/ego_racecar/odom`, `/drive`), frame (`map`), synthetic path, target speed, steering limit (0.4189 rad), vehicle parameters, `cg_offset` (0: the simulator pose is assumed to be at the CG).
-2. **Controller file** `config/lqr.yaml`, `config/pure_pursuit.yaml` or `config/stanley.yaml`: controller gains (Section 3).
+1. **Platform file** `config/sim.yaml`: topics (`/ego_racecar/odom`, `/drive`), frame (`map`), synthetic path, target speed, steering limit (0.4189 rad), vehicle parameters, `cg_offset` (0: the simulator pose is assumed to be at the CG). `f1tenth_gym_ros` publishes no IMU, so `use_imu: false`: in simulation the LQG filter uses $e_1$ and $e_2$ from the odometry only.
+2. **Controller file** `config/lqr.yaml`, `config/lqg.yaml`, `config/pure_pursuit.yaml` or `config/stanley.yaml`: controller gains (Section 3).
 3. **Launch arguments**: `controller`, `platform`, `path_file`, `path_relative`, `laps`, `description`.
 
 ### Running
@@ -160,7 +160,7 @@ The final-report experiments compare **LQR and LQG** on the dynamic bicycle mode
 |---|---|
 | Controllers | DBM + LQR, DBM + LQG (pure pursuit and Stanley optional, as kinematic-model baselines) |
 | Paths | `circle_r1.0m`, `figure8_r1.0m` |
-| Speeds | 0.5, 1.0, 1.5, 2.0 m/s |
+| Speeds | 1.0, 1.5, 2.0 m/s |
 | Laps | 2 per experiment (the last lap is used for the comparison, without the start from standstill) |
 
 The same campaign that runs on the car ([Section 5.6](05_hardware.md#56-test-procedure)) runs in the ROS 2 simulator without prompts. This is a useful dress rehearsal that checks the whole pipeline before the hardware session:

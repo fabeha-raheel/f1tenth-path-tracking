@@ -99,11 +99,14 @@ Consequences:
 - [ ] `max_steer` in `config/car.yaml` matches the real steering limit. To measure it, drive a slow full-lock circle and measure its diameter $D$: $\delta_{\max} = \arctan(L / (D/2))$.
 - [ ] A 1.0 m/s command gives about 1 m/s (time the car over a measured distance; `speed_to_erpm_gain`).
 
-*IMU (LQG only; settings in `config/lqg.yaml`)*
+*IMU (LQG only; settings in `config/car.yaml`)*
 
-- [ ] `ros2 topic list | grep -i imu` shows the IMU topic (`sensor_msgs/Imu`); set `imu_topic` (default `/sensors/imu/raw`).
-- [ ] Turning the car **left** by hand gives a **positive** `angular_velocity.z`; otherwise set `imu_yaw_rate_sign: -1.0`.
-- [ ] Units are rad/s: about 1.0 while driving a 1 m circle at 1 m/s. If it is about 57, set `imu_yaw_rate_scale: 0.0174533` (deg/s).
+The VESC driver publishes the IMU twice: `/sensors/imu` (`vesc_msgs/VescImuStamped`, used by default: `imu_msg_type: vesc`) and `/sensors/imu/raw` (`sensor_msgs/Imu`, `imu_msg_type: imu`). Both carry the same gyro values, **in deg/s** (the driver copies the VESC values without conversion, although `sensor_msgs/Imu` should be in rad/s). The node converts them with `imu_yaw_rate_scale: 0.0174533` (π/180).
+
+- [ ] `ros2 topic echo /sensors/imu --field imu.angular_velocity.z` shows data.
+- [ ] Turning the car **left** by hand gives a **positive** value; otherwise set `imu_yaw_rate_sign: -1.0`.
+- [ ] Driving the 1 m circle at 1 m/s gives about 57 on the topic (deg/s, i.e. 1 rad/s).
+- [ ] Safety checks in the node: a gyro bias above 0.2 rad/s after settling, or readings above `imu_max_yaw_rate` (5 rad/s; the car reaches about 2.5) for 0.2 s, stop the run with a message. Both indicate a wrong `imu_yaw_rate_scale`.
 - [ ] At standstill the value is close to 0. The remaining bias is removed automatically: the LQG node keeps the car still for `settle_time` (1 s) before each run and averages the gyro.
 
 *Odometry and communication*
@@ -154,16 +157,16 @@ Settings such as `target_speed` and `max_steer` are in `config/car.yaml`; the co
 **Warm-up** (single launches, Section 5.5), before the campaign:
 
 1. Wheels off the ground: check that the steering reacts sensibly when the car is moved by hand.
-2. `straight_3.0m.csv` at 0.5 m/s, then `circle_r1.0m.csv` at 0.5 m/s, with `controller:=lqr` and then `controller:=lqg`.
+2. `straight_3.0m.csv` at 1.0 m/s, then `circle_r1.0m.csv` at 1.0 m/s, with `controller:=lqr` and then `controller:=lqg`. (On carpet the car does not drive reliably at 0.5 m/s.)
 
-**Final-report campaign.** 16 experiments, 2 laps each, run by two scripts because the circle and figure-8 tests have different start positions:
+**Final-report campaign.** 12 experiments, 2 laps each, run by two scripts because the circle and figure-8 tests have different start positions:
 
 | Script | # | Controller | Path | Speeds [m/s] |
 |---|---|---|---|---|
-| `run_circle_tests.py` | 1–4 | DBM + LQR | Circle, R = 1.0 m | 0.5, 1.0, 1.5, 2.0 |
-| | 5–8 | DBM + LQG | Circle, R = 1.0 m | 0.5, 1.0, 1.5, 2.0 |
-| `run_figure8_tests.py` | 1–4 | DBM + LQR | Figure-8, R = 1.0 m | 0.5, 1.0, 1.5, 2.0 |
-| | 5–8 | DBM + LQG | Figure-8, R = 1.0 m | 0.5, 1.0, 1.5, 2.0 |
+| `run_circle_tests.py` | 1–3 | DBM + LQR | Circle, R = 1.0 m | 1.0, 1.5, 2.0 |
+| | 4–6 | DBM + LQG | Circle, R = 1.0 m | 1.0, 1.5, 2.0 |
+| `run_figure8_tests.py` | 1–3 | DBM + LQR | Figure-8, R = 1.0 m | 1.0, 1.5, 2.0 |
+| | 4–6 | DBM + LQG | Figure-8, R = 1.0 m | 1.0, 1.5, 2.0 |
 
 ```bash
 python3 experiments/run_circle_tests.py      # from the circle start mark
@@ -172,11 +175,11 @@ python3 experiments/run_figure8_tests.py     # from the figure-8 start mark
 
 1. Mark the start position and heading on the ground. Circle: the centre is 1.0 m to the car's left. Figure-8: the car starts at the crossing point and drives the left loop first.
 2. Put the car on the mark and type **y**: the experiment starts. Hold RB; after 2 laps the car stops and the results are saved, and the script reports the result (completed, last-lap RMS and max $e_1$).
-3. Put the car back on the mark and type **y** for the next experiment, until all 8 are done.
+3. Put the car back on the mark and type **y** for the next experiment, until all 6 are done.
 
 At each prompt: **y** starts the next experiment, **r** repeats the previous one (the earlier attempt is kept in `_previous_attempts/`), **s** skips one, and **q** quits. Running the script again resumes where you stopped. Each experiment is named `<model>_<controller>_<path>_Vx_<speed>mps`, e.g. `DBM_LQG_Figure8_Vx_1.5mps`. Both scripts are wrappers around `experiments/run_campaign.py`, which sets `target_speed`, `laps:=2`, `run_name` and `results_dir` for each launch.
 
-**Why these speeds.** On a circle of radius $R$ the lateral acceleration is $v^2/R$. On the 1.0 m paths this is 0.25 m/s² at 0.5 m/s and 4 m/s² (0.41 g) at 2 m/s. At 3 m/s it would be 9 m/s² (0.92 g), the limit of the tires' grip, and 5 and 7 m/s would need 2.5 g and 5 g. In simulation, the LQR loses the path completely at 5 and 7 m/s (errors of 0.7–4 m, steering saturated almost all the time). In addition, the car starts from standstill, and 5–7 m/s cannot be reached within a 1 m circle.
+**Why these speeds.** On a circle of radius $R$ the lateral acceleration is $v^2/R$. On the 1.0 m paths this is 1 m/s² at 1 m/s and 4 m/s² (0.41 g) at 2 m/s. At 3 m/s it would be 9 m/s² (0.92 g), the limit of the tires' grip, and 5 and 7 m/s would need 2.5 g and 5 g. In simulation, the LQR loses the path completely at 5 and 7 m/s (errors of 0.7–4 m, steering saturated almost all the time). In addition, the car starts from standstill, and 5–7 m/s cannot be reached within a 1 m circle. At the low end, 0.5 m/s was dropped after the first tests: on carpet the motor cannot drive the car smoothly that slowly (rolling resistance and the VESC's low-speed control).
 
 **Space needed.** A circle of radius $R$ is centred $R$ to the **left** of the start position (to the right for `--clockwise` paths) and needs about $(2R + 1)$ m × $(2R + 1)$ m. A figure eight needs about $(4R + 1)$ m × $(2R + 1)$ m. For a straight line, leave 1–2 m after the end for braking.
 

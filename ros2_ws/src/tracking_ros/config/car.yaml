@@ -1,6 +1,6 @@
 # Platform parameters for the real F1TENTH / RoboRacer CAR (f1tenth_system stack),
 # for all controllers. Loaded first; the controller file (lqr.yaml,
-# pure_pursuit.yaml, stanley.yaml) and the launch arguments are applied on top.
+# lqg.yaml, pure_pursuit.yaml, stanley.yaml) and the launch arguments are applied on top.
 /**:
   ros__parameters:
     # Pose and velocities: VESC wheel odometry. No map or localization is needed,
@@ -42,3 +42,16 @@
     lr: 0.17145
     c_af: 47.137
     c_ar: 50.474
+
+    # IMU gyro, used by the LQG controller only (docs Section 5.4).
+    # The VESC driver publishes the IMU on /sensors/imu (vesc_msgs/VescImuStamped)
+    # and /sensors/imu/raw (sensor_msgs/Imu). Both carry the gyro in deg/s, so the
+    # scale pi/180 converts it to rad/s. Checks: turning the car LEFT by hand must
+    # give a POSITIVE angular_velocity.z (else sign -1.0); driving the 1 m circle at
+    # 1 m/s must give about 57 (deg/s) on the topic.
+    use_imu: true
+    imu_topic: /sensors/imu
+    imu_msg_type: vesc          # vesc (VescImuStamped) | imu (sensor_msgs/Imu)
+    imu_yaw_rate_sign: 1.0
+    imu_yaw_rate_scale: 0.0174533
+    imu_max_yaw_rate: 5.0       # [rad/s] larger readings are rejected (the car reaches ~2.5)

@@ -28,6 +28,11 @@
     control_rate: 50.0       # [Hz]
     max_steer: 0.4189        # [rad] f1tenth_gym steering limit
 
+    # f1tenth_gym_ros publishes no IMU: the LQG uses the odometry only (e1, e2).
+    # If your simulator publishes a sensor_msgs/Imu in rad/s, set use_imu: true,
+    # imu_topic, imu_msg_type: imu and imu_yaw_rate_scale: 1.0.
+    use_imu: false
+
     # Pose reference point -> CG distance [m]. Assumed 0 (pose at the CG) for
     # f1tenth_gym; verify this for your simulator version.
     cg_offset: 0.0

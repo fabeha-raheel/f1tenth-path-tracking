@@ -109,12 +109,11 @@ class LQGController:
         Ad, Bd = self.model.discretize(A, np.hstack([B1, B2]), self.dt)
         return Ad, Bd[:, :1], Bd[:, 1:]
 
-    def _measurement(self, e1: float, e2: float, e2_dot: float | None) -> np.ndarray:
-        if self.use_yaw_rate:
-            if e2_dot is None:
-                raise ValueError("use_yaw_rate is True but no e2_dot measurement was given")
-            return np.array([e1, e2, e2_dot])
-        return np.array([e1, e2])
+    def _measurement(self, e1: float, e2: float, e2_dot: float | None):
+        """Measurement vector with the matching C and V (the e2_dot row is dropped if it is missing)."""
+        if self.use_yaw_rate and e2_dot is not None and np.isfinite(e2_dot):
+            return np.array([e1, e2, e2_dot]), self.C, self.V
+        return np.array([e1, e2]), self.C[:2], self.V[:2, :2]
 
     def compute(self, e1: float, e2: float, e2_dot: float | None, vx: float, kappa: float) -> LQGResult:
         """One LQG step.
@@ -122,28 +121,29 @@ class LQGController:
         Args:
             e1:     Measured lateral error [m].
             e2:     Measured heading error [rad].
-            e2_dot: Measured heading-error rate r_meas - kappa vx [rad/s] (None if not used).
+            e2_dot: Measured heading-error rate r_meas - kappa vx [rad/s]. None (or NaN) if not
+                    used or not available in this step: the update then uses e1 and e2 only.
             vx:     Measured longitudinal speed [m/s].
             kappa:  Path curvature at the closest point [1/m].
         """
         v = max(vx, self.min_speed)
-        y = self._measurement(e1, e2, e2_dot)
+        y, C, V = self._measurement(e1, e2, e2_dot)
         Ad, B1d, B2d = self._discrete_model(v)
 
         if self.x_hat is None:  # initialize from the first measurement
-            self.x_hat = np.array([e1, 0.0, e2, e2_dot if self.use_yaw_rate else 0.0])
+            self.x_hat = np.array([e1, 0.0, e2, y[2] if len(y) == 3 else 0.0])
             x_pred, P_pred = self.x_hat.copy(), self.P.copy()
         else:  # predict with the input applied during the last step
             x_pred = Ad @ self.x_hat + B1d[:, 0] * self._delta_prev + B2d[:, 0] * self._psi_dot_des_prev
             P_pred = Ad @ self.P @ Ad.T + self.W
 
-        innov = y - self.C @ x_pred
+        innov = y - C @ x_pred
         innov[1] = float(wrap_angle(innov[1]))  # heading error difference
-        S = self.C @ P_pred @ self.C.T + self.V
-        L = P_pred @ self.C.T @ np.linalg.inv(S)
+        S = C @ P_pred @ C.T + V
+        L = P_pred @ C.T @ np.linalg.inv(S)
         self.x_hat = x_pred + L @ innov
-        IKC = np.eye(4) - L @ self.C
-        self.P = IKC @ P_pred @ IKC.T + L @ self.V @ L.T  # Joseph form (numerically robust)
+        IKC = np.eye(4) - L @ C
+        self.P = IKC @ P_pred @ IKC.T + L @ V @ L.T  # Joseph form (numerically robust)
 
         r = self.lqr.compute(self.x_hat, vx, kappa)
         self._delta_prev = r.delta

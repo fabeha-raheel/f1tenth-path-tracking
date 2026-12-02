@@ -184,6 +184,7 @@ class PathTrackingNode(Node):
 
         # ---- Run state: waiting -> settling -> running -> stopping -> done ----
         self.state = "waiting"
+        self.abort_reason: str | None = None   # set by a controller to stop the run safely
         self.end_reason = ""
         self.t0: float | None = None
         self.settle_start: float | None = None
@@ -386,7 +387,12 @@ class PathTrackingNode(Node):
 
         self._update_progress(err.s)
 
-        if self.state == "running" and self._run_complete(err.s):
+        if self.state == "running" and self.abort_reason:
+            self.get_logger().error(f"Run aborted: {self.abort_reason}. Stopping.")
+            self.end_reason = f"aborted: {self.abort_reason}"
+            self.state = "stopping"
+            self.stop_time = now
+        elif self.state == "running" and self._run_complete(err.s):
             laps_note = f"{self.laps} lap(s), " if self.path.closed else ""
             self.end_reason = "completed"
             self.get_logger().info(

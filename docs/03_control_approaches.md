@@ -366,17 +366,19 @@ $K$ and $\delta_{ff}$ are exactly those of the LQR (Section 3.3). By the **separ
 
 ### 3.4.4 IMU Yaw Rate
 
-The gyro yaw rate is read from a `sensor_msgs/Imu` topic (`angular_velocity.z`) and corrected before use:
+The gyro yaw rate $\omega_z$ is read from the VESC IMU, either `/sensors/imu` (`vesc_msgs/VescImuStamped`, field `imu.angular_velocity.z`, the default on the car) or a `sensor_msgs/Imu` topic (`angular_velocity.z`), and corrected before use:
 
 ```math
 r_{\text{IMU}} = s \cdot c \cdot \omega_z - b
 ```
 
 - $s = \pm 1$ (`imu_yaw_rate_sign`) depends on how the IMU is mounted. A left turn must give a positive rate.
-- $c$ (`imu_yaw_rate_scale`) converts to rad/s: 1 if the driver publishes rad/s, $\pi/180$ for deg/s.
+- $c$ (`imu_yaw_rate_scale`) converts to rad/s. The VESC driver publishes the gyro in **deg/s** on both topics, so the car uses $c = \pi/180$ (1 for a driver that publishes rad/s).
 - $b$ is the **gyro bias**, estimated as the mean rate while the car stands still during a settling phase before each run (`settle_time`, default 1 s).
 
-If no IMU message arrives during the settling phase, the run is aborted before the car moves.
+If no IMU message arrives during the settling phase, the run is aborted before the car moves. Two plausibility checks protect against a wrong scale $c$: a bias above 0.2 rad/s aborts the run before the car moves, and readings above `imu_max_yaw_rate` (5 rad/s; the car reaches about 2.5 rad/s) are not used by the filter and stop the car if they last 0.2 s. A missing or rejected gyro sample is handled by updating with $e_1$ and $e_2$ only (the first two rows of $C$ and $V$).
+
+> **Hardware lesson.** In the first LQG runs on the car, the deg/s values were used as rad/s. The gyro then reported yaw rates 57 times too large, the filter followed them, and the steering switched between its limits until the car left the path. With the correct scale, the gyro and the odometry agree (apart from a delay of about 0.15–0.2 s, mainly the steering servo; the VESC odometry computes the yaw rate from the *commanded* steering angle).
 
 ### 3.4.5 Tuning and Properties
 
@@ -385,7 +387,7 @@ If no IMU message arrives during the settling phase, the run is aborted before t
 | Matrix | Default (diagonal) | Meaning |
 |---|---|---|
 | $W$ | $[10^{-6},\ 10^{-3},\ 10^{-6},\ 10^{-2}]$ for $[e_1, \dot e_1, e_2, \dot e_2]$, per step | Model uncertainty, mainly in the accelerations $\ddot e_1$, $\ddot e_2$ |
-| $V$ | $[10^{-4},\ 10^{-4},\ 2.5\cdot10^{-3}]$ for $[e_1, e_2, \dot e_2]$ | Measurement noise: standard deviations of 1 cm, 0.01 rad, 0.05 rad/s |
+| $V$ | $[10^{-4},\ 10^{-4},\ 2.5\cdot10^{-3}]$ for $[e_1, e_2, \dot e_2]$ | Measurement noise: standard deviations of 1 cm, 0.01 rad, 0.05 rad/s. The gyro itself is much less noisy (0.003 rad/s measured at standstill); the larger value covers vibration while driving and the servo delay, which the model does not include |
 
 - **Larger $W$** (or smaller $V$): the filter trusts the measurements more. It reacts faster but filters less.
 - **Smaller $W$**: the filter trusts the model more. It is smoother but lags where the model is wrong, e.g. at the figure-8's curvature switch.
@@ -429,7 +431,7 @@ The benefit grows with speed, where the odometry's $v_y = 0$ assumption is most 
 |---|---|---|
 | Controller | `tracking_core/controllers/lqg.py` | `LQGController.compute()` (Kalman filter + LQR), `.design()` (steady-state $L$, estimator poles) |
 | ROS 2 node | `ros2_ws/src/tracking_ros/tracking_ros/lqg_node.py` | `LQGNode`: IMU subscription, gyro bias calibration, estimation plot |
-| Parameters | `ros2_ws/src/tracking_ros/config/lqg.yaml` | `q_diag`, `r`, `min_speed`, `w_diag`, `v_diag`, `use_imu`, `imu_topic`, `imu_yaw_rate_sign`, `imu_yaw_rate_scale`, `imu_calibrate_bias`, `settle_time` |
+| Parameters | `ros2_ws/src/tracking_ros/config/lqg.yaml` | `q_diag`, `r`, `min_speed`, `w_diag`, `v_diag`, `imu_calibrate_bias`, `settle_time`; IMU settings in `config/car.yaml` (`use_imu`, `imu_topic`, `imu_msg_type`, `imu_yaw_rate_sign`, `imu_yaw_rate_scale`, `imu_max_yaw_rate`) |
 
 For every run, the LQG node logs the measurements, estimates, innovations, covariance diagonal and gains in the data file. It also saves an `_estimation.png` plot of measured vs estimated states, and stores $C$, $W$, $V$, the steady-state $L$ and the estimator eigenvalues in the `_model.json` file.
 

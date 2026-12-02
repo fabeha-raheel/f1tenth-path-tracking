@@ -9,15 +9,11 @@
     # Kalman filter
     w_diag: [1.0e-6, 1.0e-3, 1.0e-6, 1.0e-2]   # process noise diag(W) for [e1, e1_dot, e2, e2_dot], per step
     v_diag: [1.0e-4, 1.0e-4, 2.5e-3]           # measurement noise diag(V) for [e1 (m), e2 (rad), e2_dot (rad/s)]
-                                               # (std. dev. 1 cm, 0.01 rad, 0.05 rad/s)
+                                               # (std. dev. 1 cm, 0.01 rad, 0.05 rad/s; the gyro alone is
+                                               #  ~0.003 rad/s at standstill, the rest covers vibration
+                                               #  and the steering servo delay)
 
-    # IMU gyro (yaw rate). Check on the car before the experiments (docs Section 5.4):
-    #   ros2 topic list | grep -i imu        -> topic name
-    #   turn the car left by hand            -> angular_velocity.z must be POSITIVE (else sign -1)
-    #   drive a 1 m circle at 1 m/s          -> about 1 rad/s (if about 57: deg/s, scale 0.0174533)
-    use_imu: true
-    imu_topic: /sensors/imu/raw
-    imu_yaw_rate_sign: 1.0
-    imu_yaw_rate_scale: 1.0
+    # IMU gyro: topic, message type, units and sign are platform settings
+    # (config/car.yaml: VESC IMU on /sensors/imu, deg/s; config/sim.yaml: no IMU).
     imu_calibrate_bias: true
     settle_time: 1.0            # [s] standing still before the run: gyro bias calibration

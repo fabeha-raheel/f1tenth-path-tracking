@@ -14,18 +14,20 @@ the figure-8 experiments separately (different start positions):
     python3 experiments/run_figure8_tests.py
 
 Default campaign (final report): dynamic-bicycle-model controllers LQR and LQG,
-on a 1.0 m circle and a 1.0 m figure eight, at 0.5, 1.0, 1.5 and 2.0 m/s,
-2 laps each (16 experiments), in this order:
+on a 1.0 m circle and a 1.0 m figure eight, at 1.0, 1.5 and 2.0 m/s,
+2 laps each (12 experiments), in this order:
 
-    DBM_LQR  Circle   0.5, 1.0, 1.5, 2.0 m/s
-    DBM_LQR  Figure8  0.5, 1.0, 1.5, 2.0 m/s
-    DBM_LQG  Circle   0.5, 1.0, 1.5, 2.0 m/s
-    DBM_LQG  Figure8  0.5, 1.0, 1.5, 2.0 m/s
+    DBM_LQR  Circle   1.0, 1.5, 2.0 m/s
+    DBM_LQR  Figure8  1.0, 1.5, 2.0 m/s
+    DBM_LQG  Circle   1.0, 1.5, 2.0 m/s
+    DBM_LQG  Figure8  1.0, 1.5, 2.0 m/s
+
+(0.5 m/s is not used: on carpet the car does not drive reliably that slowly.)
 
 Results layout:
 
     results/<campaign>/
-        campaign.json                         settings of the campaign
+        campaign.json                         settings of the campaign (and of every session)
         campaign_log.csv                      one line per attempt (status, metrics)
         DBM_LQR/Circle/DBM_LQR_Circle_Vx_1.0mps/DBM_LQR_Circle_Vx_1.0mps_data.csv, ...
         DBM_LQG/Figure8/DBM_LQG_Figure8_Vx_2.0mps/...
@@ -109,7 +111,7 @@ def parse_args(argv=None):
     ap.add_argument("--platform", choices=["car", "sim"], default="car")
     ap.add_argument("--controllers", nargs="+", choices=list(CONTROLLERS), default=["lqr", "lqg"])
     ap.add_argument("--paths", nargs="+", choices=list(PATHS), default=["circle", "figure8"])
-    ap.add_argument("--speeds", nargs="+", type=float, default=[0.5, 1.0, 1.5, 2.0], help="[m/s]")
+    ap.add_argument("--speeds", nargs="+", type=float, default=[1.0, 1.5, 2.0], help="[m/s]")
     ap.add_argument("--radius", type=float, default=1.0, help="circle / figure-eight radius [m]")
     ap.add_argument("--laps", type=int, default=2)
     ap.add_argument("--only", nargs="+", default=None, help="run only these experiment names")
@@ -303,8 +305,11 @@ def main(argv=None, intro: str | None = None):
                                                 capture_output=True, text=True).stdout.strip()
     except OSError:
         pass
-    if not args.dry_run and not (root / "campaign.json").exists():
-        (root / "campaign.json").write_text(json.dumps(settings, indent=2))
+    if not args.dry_run:  # first settings at the top level, plus a list of all sessions
+        cj = root / "campaign.json"
+        data = json.loads(cj.read_text()) if cj.exists() else dict(settings)
+        data.setdefault("sessions", []).append(settings)
+        cj.write_text(json.dumps(data, indent=2))
 
     print_table(exps, root)
     todo = [e for e in exps if args.redo or run_status(e, root)[0] != "completed"]

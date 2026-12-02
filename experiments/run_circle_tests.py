@@ -2,10 +2,9 @@
 
 Experiments (2 laps each, 1.0 m circle), in this order:
 
-    1. DBM_LQR_Circle_Vx_0.5mps    5. DBM_LQG_Circle_Vx_0.5mps
-    2. DBM_LQR_Circle_Vx_1.0mps    6. DBM_LQG_Circle_Vx_1.0mps
-    3. DBM_LQR_Circle_Vx_1.5mps    7. DBM_LQG_Circle_Vx_1.5mps
-    4. DBM_LQR_Circle_Vx_2.0mps    8. DBM_LQG_Circle_Vx_2.0mps
+    1. DBM_LQR_Circle_Vx_1.0mps    4. DBM_LQG_Circle_Vx_1.0mps
+    2. DBM_LQR_Circle_Vx_1.5mps    5. DBM_LQG_Circle_Vx_1.5mps
+    3. DBM_LQR_Circle_Vx_2.0mps    6. DBM_LQG_Circle_Vx_2.0mps
 
 Procedure: mark the car's start position and heading on the ground. Before
 every experiment, put the car on the mark and type y; the car drives 2 laps
