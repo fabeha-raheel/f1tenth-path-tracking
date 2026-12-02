@@ -16,12 +16,7 @@
   "disturbance": "psi_dot_des = kappa * vx",
   "note": "Matrices at the target speed. The controller runs a time-varying Kalman filter and recomputes the LQR gain at the measured speed every step.",
   "min_speed": 0.5,
-  "imu_topic": "/sensors/imu",
-  "imu_msg_type": "vesc",
-  "imu_yaw_rate_sign": 1.0,
-  "imu_yaw_rate_scale": 0.0174533,
-  "gyro_samples_rejected": 0,
-  "gyro_bias_rad_s": 0.00639158935546875,
+  "gyro_bias_rad_s": 0.007456854248046875,
   "vx": 1.0,
   "dt": 0.02,
   "A": [
