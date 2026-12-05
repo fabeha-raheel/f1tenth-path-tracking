@@ -105,7 +105,12 @@ The slowest estimator poles are faster than the dominant LQR poles (twice as fas
    2.0 |       20.2       65.9 |       27.4       57.1
 ```
 
-Both loops are robust. The LQG has about 12° less phase margin than the LQR: a known property of LQG, which does not keep the guaranteed margins of full-state LQR. It has more gain margin, because the filter lowers the loop gain at high frequencies (`loop_gain_lqr_lqg.png`).
+Both loops are robust. The LQG has about 12° less phase margin than the LQR: a known property of LQG, which does not keep the guaranteed margins of full-state LQR. It has more gain margin, because the filter lowers the loop gain at high frequencies (Figure 4.1).
+
+<p align="center">
+  <img src="figures/matlab_loop_gain.png" alt="Loop gain of the LQR and LQG" width="720">
+</p>
+<p align="center"><em>Figure 4.1: Loop gain at the steering input at 1.5 m/s (<code>loop_gain_lqr_lqg.png</code>). The LQG (orange) crosses 0 dB at a lower frequency and with less phase than the LQR (blue).</em></p>
 
 **6. Response to an initial offset** of 0.1 m (linear model, no saturation, `lqr_initial_offset.png`):
 
@@ -150,7 +155,12 @@ Figures: `test_matrix_rms_e1.png` (bar chart) and `figure8_2mps.png` (trajectori
   3.00 |    15.22 /  32.7     5.70 /  62.7     2.42 /  42.8
 ```
 
-(the script also runs 1.25, 1.75 and 2.25 m/s). Above about 2.5 m/s, the 1 m figure eight needs more steering than the car has (0.36 rad), and the lateral acceleration $v^2/R$ approaches the friction limit (9 m/s² at 3 m/s, limit about 10.3 m/s²). All controllers then lose accuracy: at 3 m/s the RMS error is about 6 cm for the LQR, 2.4 cm for the LQG and 15 cm for pure pursuit. See `speed_sweep.png`.
+(the script also runs 1.25, 1.75 and 2.25 m/s). Above about 2.5 m/s, the 1 m figure eight needs more steering than the car has (0.36 rad), and the lateral acceleration $v^2/R$ approaches the friction limit (9 m/s² at 3 m/s, limit about 10.3 m/s²). All controllers then lose accuracy: at 3 m/s the RMS error is about 6 cm for the LQR, 2.4 cm for the LQG and 15 cm for pure pursuit (Figure 4.2).
+
+<p align="center">
+  <img src="figures/matlab_speed_sweep.png" alt="Speed sweep on the figure eight" width="720">
+</p>
+<p align="center"><em>Figure 4.2: Speed sweep on the 1 m figure eight (<code>speed_sweep.png</code>): RMS lateral error (top, log scale) and steering saturation (bottom).</em></p>
 
 **3. Curvature feedforward.** LQR on the circle without noise, mean $e_1$ on lap 2:
 
@@ -162,13 +172,18 @@ v = 2.0 m/s: mean e1 with FF  -0.00 cm, without FF  -6.55 cm
 
 This confirms the linear result of Part A, step 3, on the nonlinear model.
 
-**4. LQG estimation.** The Kalman filter estimate compared with the true error state (figure eight, 1.5 m/s, `lqg_estimation.png`). RMS estimation errors:
+**4. LQG estimation.** The Kalman filter estimate compared with the true error state (figure eight, 1.5 m/s, Figure 4.3). RMS estimation errors:
 
 ```text
 e1 0.18 cm, e1_dot 0.032 m/s, e2 0.0046 rad, e2_dot 0.114 rad/s
 ```
 
 $\dot e_1$ is not measured but is estimated well. The largest errors in $\dot e_2$ occur at the crossing of the figure eight, where the curvature changes sign in one step.
+
+<p align="center">
+  <img src="figures/matlab_lqg_estimation.png" alt="LQG estimate vs true error state" width="720">
+</p>
+<p align="center"><em>Figure 4.3: True error state (black) and Kalman filter estimate (red), LQG on the figure eight at 1.5 m/s (<code>lqg_estimation.png</code>).</em></p>
 
 **5. Race track (optional).** Set `track_file` at the top of the script to a centerline CSV, for example the Levine centerline from the ROS 2 simulator ([Section 4.2](04_2_ros2_simulation.md)):
 
@@ -193,4 +208,4 @@ LQG          RMS e1 0.18 cm, max e1 0.85 cm, saturated 1.1 %
 
 ---
 
-**Previous:** [4.2 ROS 2 Simulation](04_2_ros2_simulation.md) · **Next:** [5. Hardware Setup and Testing](05_hardware.md)
+**Previous:** [4.2 ROS 2 Simulation](04_2_ros2_simulation.md) · **Next:** [5. Hardware Testing and Experimentation](05_hardware.md)

@@ -224,7 +224,7 @@ ros2 launch tracking_ros tracking.launch.py controller:=lqg platform:=sim \
 
 ## Step 8: Rehearse the hardware experiments
 
-The scripts that run the experiments on the car ([Section 5](05_hardware.md)) can run the same test matrix in the simulator, without prompts. With the simulator running on the empty map (Step 7):
+The scripts that run the experiments on the car ([Section 5.3](05_3_experiments_results.md)) can run the same test matrix in the simulator, without prompts. With the simulator running on the empty map (Step 7):
 
 ```bash
 python3 experiments/run_circle_tests.py --campaign sim_check --platform sim --yes

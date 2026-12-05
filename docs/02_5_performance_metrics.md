@@ -22,7 +22,7 @@ All controllers are compared with the same metrics, computed from the logged dat
 
 Lap 1 starts from standstill, so it includes the start-up. Later laps show the steady tracking performance. When comparing controllers, use the same segment for all of them.
 
-> **On the real car**, the errors are computed from the car's own estimate of its pose (wheel speed and gyro, [Section 5.3](05_hardware.md#53-odometry)), not from an external measurement. They do not include the drift of this estimate.
+> **On the real car**, the errors are computed from the car's own estimate of its pose (wheel speed and gyro, [Section 5.1](05_1_platform_setup.md#odometry-and-heading)), not from an external measurement. They do not include the drift of this estimate.
 
 **Implementation and usage.**
 

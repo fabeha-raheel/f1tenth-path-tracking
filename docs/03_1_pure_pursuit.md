@@ -85,7 +85,7 @@ python3 experiments/sim_path_tracking.py --controllers pure_pursuit lqr --path f
 ros2 launch tracking_ros tracking.launch.py controller:=pure_pursuit platform:=sim
 ```
 
-The baseline experiments on the car (circle and figure-8 at 1.0 and 2.0 m/s) are run with `experiments/run_pure_pursuit_tests.py` ([Section 5](05_hardware.md)).
+The baseline experiments on the car (circle and figure-8 at 1.0 and 2.0 m/s) are run with `experiments/run_pure_pursuit_tests.py` ([Section 5.3](05_3_experiments_results.md)).
 
 ## References
 

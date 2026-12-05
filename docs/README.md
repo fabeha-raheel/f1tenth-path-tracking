@@ -27,9 +27,13 @@ For installation and the commands to run the simulations and hardware tests, see
 | &nbsp;&nbsp;&nbsp;&nbsp;[4.1 Standalone Simulation](04_1_standalone_simulation.md) | ✅ |
 | &nbsp;&nbsp;&nbsp;&nbsp;[4.2 ROS 2 Simulation](04_2_ros2_simulation.md) | ✅ |
 | &nbsp;&nbsp;&nbsp;&nbsp;[4.3 MATLAB Simulation](04_3_matlab_simulation.md) | ✅ |
-| [5. Hardware Setup and Testing](05_hardware.md) | ✅ |
+| [5. Hardware Testing and Experimentation](05_hardware.md) | ✅ LQR and LQG on the car |
+| &nbsp;&nbsp;&nbsp;&nbsp;[5.1 Platform Setup](05_1_platform_setup.md) | ✅ (photos to be added) |
+| &nbsp;&nbsp;&nbsp;&nbsp;[5.2 Motor Testing and Calibration](05_2_motor_testing_calibration.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[5.3 Hardware Experiments and Results](05_3_experiments_results.md) | ✅ (pure pursuit results pending) |
+| &nbsp;&nbsp;&nbsp;&nbsp;[5.4 Hardware Issues and Challenges](05_4_hardware_issues.md) | ✅ |
 | 6. Results and Discussion | ⏳ Planned |
-| 7. Hardware-related Challenges, Tips & Lessons Learned | ✅ In [Section 5.8](05_hardware.md#58-hardware-challenges-and-solutions) |
+| 7. Hardware-related Challenges, Tips & Lessons Learned | ✅ In [Section 5.4](05_4_hardware_issues.md) |
 
 ## Notation and conventions
 

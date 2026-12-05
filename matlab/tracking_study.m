@@ -114,14 +114,14 @@ end
 
 %% 4. LQG estimate vs the true error state (figure eight, 1.5 m/s)
 r = simulate_tracking('lqg', 'figure8', 1.5, opts);
-figure('Name', 'LQG estimation');
+figure('Name', 'LQG estimation', 'Position', [100 100 700 800]);
 names = {'e_1 [m]', 'e_1 dot [m/s]', 'e_2 [rad]', 'e_2 dot [rad/s]'};
 truth = [r.e1, r.e1_dot, r.e2, r.e2_dot];
 for j = 1:4
     subplot(4, 1, j);
     plot(r.t, truth(:, j), 'k', r.t, r.x_hat(:, j), 'r', 'LineWidth', 1.0); grid on; ylabel(names{j});
 end
-subplot(4, 1, 1); title('LQG: true error state (black) and Kalman filter estimate (red), figure eight, 1.5 m/s');
+subplot(4, 1, 1); title('LQG, figure eight, 1.5 m/s: true state (black), estimate (red)');
 subplot(4, 1, 4); xlabel('time [s]');
 print(fullfile(outdir, 'lqg_estimation.png'), '-dpng', '-r150');
 err = r.x_hat - truth;

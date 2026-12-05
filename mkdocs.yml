@@ -42,7 +42,12 @@ nav:
       - 4.1 Standalone Simulation: 04_1_standalone_simulation.md
       - 4.2 ROS 2 Simulation: 04_2_ros2_simulation.md
       - 4.3 MATLAB Simulation: 04_3_matlab_simulation.md
-  - 5. Hardware: 05_hardware.md
+  - 5. Hardware:
+      - Overview: 05_hardware.md
+      - 5.1 Platform Setup: 05_1_platform_setup.md
+      - 5.2 Motor Testing and Calibration: 05_2_motor_testing_calibration.md
+      - 5.3 Hardware Experiments and Results: 05_3_experiments_results.md
+      - 5.4 Hardware Issues and Challenges: 05_4_hardware_issues.md
 
 theme:
   name: material

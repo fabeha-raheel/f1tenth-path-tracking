@@ -27,7 +27,11 @@ Detailed documentation (vehicle modelling, problem formulation, controller desig
     - 4.1 [Standalone Simulation](docs/04_1_standalone_simulation.md)
     - 4.2 [ROS 2 Simulation](docs/04_2_ros2_simulation.md)
     - 4.3 [MATLAB Simulation](docs/04_3_matlab_simulation.md)
-5. [Hardware Setup and Testing](docs/05_hardware.md), including the [hardware challenges and solutions](docs/05_hardware.md#58-hardware-challenges-and-solutions)
+5. [Hardware Testing and Experimentation](docs/05_hardware.md)
+    - 5.1 [Platform Setup](docs/05_1_platform_setup.md)
+    - 5.2 [Motor Testing and Calibration](docs/05_2_motor_testing_calibration.md)
+    - 5.3 [Hardware Experiments and Results](docs/05_3_experiments_results.md)
+    - 5.4 [Hardware Issues and Challenges](docs/05_4_hardware_issues.md)
 
 ## Repository Structure
 
@@ -302,7 +306,7 @@ The same nodes run on the car with `config/car.yaml`. It uses only topics from t
 | Yaw rate | `/sensors/imu` | VESC IMU gyro (`vesc_msgs/VescImuStamped`, deg/s) |
 | Drive command | `/drive` | `ackermann_mux` autonomous input |
 
-The test paths in `paths/` are placed at the car's start pose, so dead reckoning is enough to follow them; keep runs short (a few metres, one or two laps). The heading comes from the gyro because the VESC odometry heading is computed from the *commanded* steering angle and was 10–18 % off on our car, which made the figure-8 fail (docs Section 5.3).
+The test paths in `paths/` are placed at the car's start pose, so dead reckoning is enough to follow them; keep runs short (a few metres, one or two laps). The heading comes from the gyro because the VESC odometry heading is computed from the *commanded* steering angle and was 10–18 % off on our car, which made the figure-8 fail (docs Section 5.1).
 
 ### 4.1 Setup on the car
 
@@ -492,7 +496,7 @@ The final-report test matrix is **LQR and LQG** on the dynamic bicycle model, at
 | `experiments/run_circle_tests.py` | `DBM_LQR_Circle_Vx_1.0mps` … `_2.0mps`, then `DBM_LQG_Circle_Vx_1.0mps` … `_2.0mps` (6) |
 | `experiments/run_figure8_tests.py` | `DBM_LQR_Figure8_Vx_1.0mps` … `_2.0mps`, then `DBM_LQG_Figure8_Vx_1.0mps` … `_2.0mps` (6) |
 
-> 0.5 m/s is not used: on carpet the car does not drive reliably that slowly. Speeds above about 2 m/s are not feasible on a 1.0 m radius: the lateral acceleration $v^2/R$ exceeds the tire friction (about 1 g) above ~3 m/s, and the car cannot reach 5–7 m/s within the test area (see docs Section 5.6).
+> 0.5 m/s is not used: on carpet the car does not drive reliably that slowly. Speeds above about 2 m/s are not feasible on a 1.0 m radius: the lateral acceleration $v^2/R$ exceeds the tire friction (about 1 g) above ~3 m/s, and the car cannot reach 5–7 m/s within the test area (see docs Section 5.3).
 
 Before starting: do the pre-test checklist (Section 4.2, including the IMU checks), start the car drivers (`ros2 launch f1tenth_stack bringup_launch.py`), and in a second terminal:
 
