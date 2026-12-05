@@ -114,7 +114,7 @@ class VehicleState:
     vx: float         # longitudinal speed [m/s]
     vy_cg: float      # lateral velocity at the CG [m/s] (0 on the car: not measured)
     yaw_rate: float   # [rad/s]
-    error: TrackingError  # tracking errors of the CG (Section 2.3 of the docs)
+    error: TrackingError  # tracking errors of the CG (Section 2.1 of the docs)
 
 
 class PathTrackingNode(Node):

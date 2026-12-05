@@ -14,6 +14,9 @@ For installation and the commands to run the simulations and hardware tests, see
 | &nbsp;&nbsp;&nbsp;&nbsp;[1.3 Linearization and Discretization](01_3_linearization_discretization.md) | ✅ |
 | &nbsp;&nbsp;&nbsp;&nbsp;[1.4 Implemented Model Parameters](01_4_model_parameters.md) | ✅ |
 | [2. Path Tracking Problem Formulation](02_problem_formulation.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[2.1 The Path Tracking Problem](02_1_path_tracking_problem.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[2.2 Error Dynamics](02_2_error_dynamics.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[2.3 Linearization and Discretization](02_3_linearization_discretization.md) | ✅ |
 | [3. Path Tracking Control Approaches](03_control_approaches.md) | ✅ Pure pursuit, Stanley, LQR, LQG |
 | [4. Simulation Setup and Testing](04_simulation.md) | ✅ |
 | [5. Hardware Setup and Testing](05_hardware.md) | ✅ |

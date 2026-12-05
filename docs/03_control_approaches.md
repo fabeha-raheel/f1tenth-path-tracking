@@ -39,7 +39,7 @@ This section presents the path-tracking controllers. All of them solve the probl
 
 All controllers share the same structure:
 
-- **Inputs** at each step: the vehicle pose and speed, the reference path, and (for the model-based controllers) the error state $\mathbf{x} = [e_1,\ \dot e_1,\ e_2,\ \dot e_2]^\top$ and the path curvature $\kappa$ ([Section 2.3](02_problem_formulation.md#23-tracking-errors)).
+- **Inputs** at each step: the vehicle pose and speed, the reference path, and (for the model-based controllers) the error state $\mathbf{x} = [e_1,\ \dot e_1,\ e_2,\ \dot e_2]^\top$ and the path curvature $\kappa$ ([Section 2.1](02_1_path_tracking_problem.md)).
 - **Output:** the steering angle $\delta$, limited to $\pm\delta_{\max}$.
 - **Speed:** a constant `target_speed`, regulated by the motor controller (VESC).
 - **Rate:** 50 Hz ($T_s = 0.02$ s).
@@ -127,7 +127,7 @@ The Stanley controller [4, 5] was developed for the Stanford vehicle that won th
 - $k$ [1/s]: cross-track gain.
 - $k_s$ [m/s]: softening speed, which keeps the correction bounded at low speed.
 
-The signs follow this project's conventions ([Section 2.3](02_problem_formulation.md#23-tracking-errors)).
+The signs follow this project's conventions ([Section 2.1](02_1_path_tracking_problem.md)).
 
 **How it works.** The first term turns the wheels parallel to the path. The second steers the wheels toward the path, with an angle that shrinks as the speed grows. With the kinematic model and small errors, $\dot e_{fa} \approx -k  e_{fa}$ for $v \gg k_s$ [5], so the front-axle error decays exponentially with time constant $1/k$, **independent of speed**. The $\arctan$ limits the correction to ±90°, so even very large offsets give bounded commands.
 
@@ -176,7 +176,7 @@ The gain $K = [k_1,\ k_2,\ k_3,\ k_4]$ minimizes the infinite-horizon discrete-t
 J = \sum_{k=0}^{\infty} \left( \mathbf{x}_k^\top Q\, \mathbf{x}_k + R\, \delta_k^2 \right)
 ```
 
-subject to the discretized error dynamics $\mathbf{x}_{k+1} = A_d \mathbf{x}_k + B_{1d} \delta_k$ ([Section 2.4](02_problem_formulation.md#24-error-dynamics)). The curvature term $B_{2d}\dot\psi_{\text{des}}$ is handled by the feedforward and is not part of this design.
+subject to the discretized error dynamics $\mathbf{x}_{k+1} = A_d \mathbf{x}_k + B_{1d} \delta_k$ ([Section 2.3](02_3_linearization_discretization.md)). The curvature term $B_{2d}\dot\psi_{\text{des}}$ is handled by the feedforward and is not part of this design.
 
 - $Q = \operatorname{diag}(q_1, q_2, q_3, q_4) \succeq 0$ weights the four error states.
 - $R > 0$ weights the steering effort.
@@ -193,7 +193,7 @@ where $P = P^\top \succ 0$ is the solution of the **discrete algebraic Riccati e
 P = A_d^\top P A_d - A_d^\top P B_{1d} \left(R + B_{1d}^\top P B_{1d}\right)^{-1} B_{1d}^\top P A_d + Q .
 ```
 
-A unique stabilizing solution exists because $(A_d, B_{1d})$ is controllable ([Section 2.5](02_problem_formulation.md#25-properties-of-the-error-model)) and $(A_d, Q^{1/2})$ is observable for the chosen $Q$: $e_1$ and $e_2$ are weighted, and their rates are observable through the dynamics. The closed loop $A_d - B_{1d}K$ is then asymptotically stable. The DARE is solved with `scipy.linalg.solve_discrete_are`.
+A unique stabilizing solution exists because $(A_d, B_{1d})$ is controllable ([Section 2.3](02_3_linearization_discretization.md)) and $(A_d, Q^{1/2})$ is observable for the chosen $Q$: $e_1$ and $e_2$ are weighted, and their rates are observable through the dynamics. The closed loop $A_d - B_{1d}K$ is then asymptotically stable. The DARE is solved with `scipy.linalg.solve_discrete_are`.
 
 ### 3.3.3 Curvature Feedforward
 
@@ -206,7 +206,7 @@ On a curve, the disturbance $B_2\dot\psi_{\text{des}}$ makes state feedback alon
 With this term:
 
 - the steady-state **lateral error is zero**;
-- the steady-state **heading error** is $e_{2,ss} = -\beta_{ss}$ ([Section 2.5](02_problem_formulation.md#25-properties-of-the-error-model)), independent of $K$;
+- the steady-state **heading error** is $e_{2,ss} = -\beta_{ss}$ ([Section 2.3](02_3_linearization_discretization.md)), independent of $K$;
 - the **total** steady steering, $\delta_{ss} = \delta_{ff} - k_3 e_{2,ss} = L\kappa + K_v a_y$, equals the steering needed for steady cornering ([Section 1.4](01_4_model_parameters.md#steady-state-cornering-and-understeer)). Part of it comes from the feedback through $k_3 e_{2,ss}$.
 
 Example ($R = 1.5$ m, $v_x = 1$ m/s, default weights): $\delta_{ff} = 0.092$ rad, $-k_3 e_{2,ss} = 0.130$ rad, total $\delta_{ss} = 0.222$ rad.
@@ -311,7 +311,7 @@ The LQR builds $\dot e_1 = v_y\cos e_2 + v_x\sin e_2$ with $v_y = 0$, and $\dot 
 
 ### 3.4.2 Stochastic Model and Kalman Filter
 
-The discrete error model of [Section 2.4](02_problem_formulation.md#24-error-dynamics) is extended with process noise $w_k$ (unmodelled dynamics, parameter errors) and measurement noise $v_k$:
+The discrete error model of [Section 2.3](02_3_linearization_discretization.md) is extended with process noise $w_k$ (unmodelled dynamics, parameter errors) and measurement noise $v_k$:
 
 ```math
 \mathbf{x}_{k+1} = A_d\,\mathbf{x}_k + B_{1d}\,\delta_k + B_{2d}\,\dot\psi_{\text{des},k} + w_k, \qquad w_k \sim \mathcal{N}(0, W)
@@ -480,4 +480,4 @@ The LQR / LQG comparison on the real car is generated with the experiment campai
 
 ---
 
-**Previous:** [2. Path Tracking Problem Formulation](02_problem_formulation.md) · **Next:** [4. Simulation Setup and Testing](04_simulation.md)
+**Previous:** [2.3 Linearization and Discretization](02_3_linearization_discretization.md) · **Next:** [4. Simulation Setup and Testing](04_simulation.md)

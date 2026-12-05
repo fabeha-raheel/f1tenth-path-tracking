@@ -2,7 +2,7 @@
 
 Runs one or more controllers (LQR, pure pursuit, Stanley) on the same path,
 starting from the same initial offset, using the nonlinear dynamic bicycle
-model as the "real car". Prints the common metrics (docs Section 2.6) and saves
+model as the "real car". Prints the common metrics (docs Section 2.1) and saves
 a comparison figure.
 
 The controllers use the same settings as the ROS nodes (config/*.yaml

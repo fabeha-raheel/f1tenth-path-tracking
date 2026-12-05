@@ -28,7 +28,7 @@ Installation is described in the [README](https://github.com/fabeha-raheel/f1ten
 | Controller | Runs at 50 Hz; the steering command is held constant between controller steps (zero-order hold) |
 | Speed | Proportional speed controller to the target speed |
 | Initial condition | On the start of the path, offset 0.3 m to the left, at the target speed |
-| Metrics | CG errors $e_1$, $e_2$ ([Section 2.6](02_problem_formulation.md#26-performance-metrics)), after an initial 2 s settling period |
+| Metrics | CG errors $e_1$, $e_2$ ([Section 2.1](02_1_path_tracking_problem.md)), after an initial 2 s settling period |
 | Vehicle parameters | f1tenth_gym values ([Section 1.4](01_4_model_parameters.md)) |
 
 The geometric controllers receive the **rear-axle** pose and the LQR receives the CG error state, exactly as in the ROS nodes.
