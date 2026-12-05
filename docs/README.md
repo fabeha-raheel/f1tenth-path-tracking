@@ -9,7 +9,10 @@ For installation and the commands to run the simulations and hardware tests, see
 | Section | Status |
 |---|---|
 | [1. F1TENTH Vehicle Modelling](01_vehicle_modelling.md) | ✅ Kinematic and dynamic bicycle models |
-| [1.3 F1TENTH Model Parameters](01_model_parameters.md) | ✅ Parameter values, derived quantities, identification |
+| &nbsp;&nbsp;&nbsp;&nbsp;[1.1 Kinematic Bicycle Model](01_1_kinematic_bicycle_model.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[1.2 Dynamic Bicycle Model](01_2_dynamic_bicycle_model.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[1.3 Linearization and Discretization](01_3_linearization_discretization.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[1.4 Implemented Model Parameters](01_4_model_parameters.md) | ✅ |
 | [2. Path Tracking Problem Formulation](02_problem_formulation.md) | ✅ |
 | [3. Path Tracking Control Approaches](03_control_approaches.md) | ✅ Pure pursuit, Stanley, LQR, LQG |
 | [4. Simulation Setup and Testing](04_simulation.md) | ✅ |

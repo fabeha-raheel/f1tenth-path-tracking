@@ -8,7 +8,11 @@ Path tracking control for the F1TENTH autonomous racing platform: LQR and LQG on
 
 Detailed documentation (vehicle modelling, problem formulation, controller design, testing and results) is in [`docs/`](docs/README.md) and on the **[documentation website](https://fabeha-raheel.github.io/f1tenth-path-tracking/)**:
 
-1. [F1TENTH Vehicle Modelling](docs/01_vehicle_modelling.md), with the [model parameters](docs/01_model_parameters.md)
+1. [F1TENTH Vehicle Modelling](docs/01_vehicle_modelling.md)
+    - 1.1 [Kinematic Bicycle Model](docs/01_1_kinematic_bicycle_model.md)
+    - 1.2 [Dynamic Bicycle Model](docs/01_2_dynamic_bicycle_model.md)
+    - 1.3 [Linearization and Discretization](docs/01_3_linearization_discretization.md)
+    - 1.4 [Implemented Model Parameters](docs/01_4_model_parameters.md)
 2. [Path Tracking Problem Formulation](docs/02_problem_formulation.md)
 3. [Path Tracking Control Approaches](docs/03_control_approaches.md)
 4. [Simulation Setup and Testing](docs/04_simulation.md)

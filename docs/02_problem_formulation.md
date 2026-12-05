@@ -92,7 +92,7 @@ On the real car, the wheel odometry measures $v_x$ and a yaw rate $r$ derived fr
 
 ## 2.4 Error Dynamics
 
-Substituting the error definitions into the linear dynamic bicycle model ([Section 1.2.1](01_vehicle_modelling.md#121-linearization-and-discretization)), with constant $v_x$ and small $e_2$, gives the linear error dynamics [1, Sec. 2.5]:
+Substituting the error definitions into the linear dynamic bicycle model ([Section 1.3](01_3_linearization_discretization.md)), with constant $v_x$ and small $e_2$, gives the linear error dynamics [1, Sec. 2.5]:
 
 ```math
 \dot{\mathbf{x}} = A\,\mathbf{x} + B_1\,\delta + B_2\,\dot\psi_{\text{des}}
@@ -123,7 +123,7 @@ B_2 =
 - $\delta$ is the **control input**.
 - $\dot\psi_{\text{des}} = \kappa v_x$ is a **known disturbance** set by the path curvature. It is zero on straight segments.
 
-**Example** (F1TENTH parameters, [Section 1.3](01_model_parameters.md); $v_x = 2$ m/s):
+**Example** (F1TENTH parameters, [Section 1.4](01_4_model_parameters.md); $v_x = 2$ m/s):
 
 ```math
 A =
@@ -145,7 +145,7 @@ B_2 =
 \end{bmatrix}
 ```
 
-**Discrete time.** With the zero-order-hold discretization of [Section 1.2.1](01_vehicle_modelling.md#121-linearization-and-discretization) at $T_s = 0.02$ s:
+**Discrete time.** With the zero-order-hold discretization of [Section 1.3](01_3_linearization_discretization.md) at $T_s = 0.02$ s:
 
 ```math
 \mathbf{x}_{k+1} = A_d\,\mathbf{x}_k + B_{1d}\,\delta_k + B_{2d}\,\dot\psi_{\text{des},k}.
@@ -157,7 +157,7 @@ Because $A$, $B_1$ and $B_2$ depend on $v_x$, they are recomputed at the measure
 
 ## 2.5 Properties of the Error Model
 
-**Open-loop stability.** $A$ has two eigenvalues at zero, and two stable eigenvalues equal to those of the lateral/yaw dynamics ([Section 1.2.1](01_vehicle_modelling.md#121-linearization-and-discretization)). Without feedback, lateral and heading errors are never corrected, so feedback control is required.
+**Open-loop stability.** $A$ has two eigenvalues at zero, and two stable eigenvalues equal to those of the lateral/yaw dynamics ([Section 1.3](01_3_linearization_discretization.md)). Without feedback, lateral and heading errors are never corrected, so feedback control is required.
 
 **Controllability.** The pair $(A_d, B_{1d})$ is controllable (rank 4) at all tested speeds (0.5–5 m/s), so steering alone can place all four error states.
 
@@ -205,4 +205,4 @@ All controllers are compared with the same metrics, computed from the logged dat
 
 ---
 
-**Previous:** [1. F1TENTH Vehicle Modelling](01_vehicle_modelling.md) · **Next:** [3. Path Tracking Control Approaches](03_control_approaches.md)
+**Previous:** [1.4 Implemented Model Parameters](01_4_model_parameters.md) · **Next:** [3. Path Tracking Control Approaches](03_control_approaches.md)

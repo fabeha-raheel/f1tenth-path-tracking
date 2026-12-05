@@ -1,6 +1,6 @@
-# 1.3 F1TENTH Model Parameters
+# 1.4 Implemented Model Parameters
 
-This page lists the vehicle parameters used by the models of [Section 1](01_vehicle_modelling.md), the quantities derived from them, and how to measure them on your own car.
+This page lists the vehicle parameters implemented in the models of [Section 1](01_vehicle_modelling.md), the quantities derived from them, and how to measure them on your own car.
 
 The default values are those of the vehicle model in the `f1tenth_gym` simulator [2], which describes a 1/10-scale F1TENTH car. Our real car uses the same values until they are identified on the hardware.
 
@@ -111,10 +111,12 @@ The values above describe the simulated car. For your car, measure them and upda
 
 ## References
 
-1. R. Rajamani, *Vehicle Dynamics and Control*, 2nd ed. New York: Springer, 2012. Chapter 2 (lateral vehicle dynamics), Chapter 3 (steady-state cornering).
+Numbering as in the [Section 1 reference list](01_vehicle_modelling.md#references).
+
+1. R. Rajamani, *Vehicle Dynamics and Control*, 2nd ed. New York: Springer, 2012.
 2. F1TENTH Gym simulator, https://github.com/f1tenth/f1tenth_gym
 3. M. Althoff, M. Koschi, and S. Manzinger, "CommonRoad: Composable benchmarks for motion planning on roads," *IEEE Intelligent Vehicles Symposium*, 2017. Vehicle models documentation: https://gitlab.lrz.de/tum-cps/commonroad-vehicle-models
 
 ---
 
-**Next:** [2. Path Tracking Problem Formulation](02_problem_formulation.md)
+**Previous:** [1.3 Linearization and Discretization](01_3_linearization_discretization.md) · **Next:** [2. Path Tracking Problem Formulation](02_problem_formulation.md)
