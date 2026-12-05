@@ -23,7 +23,10 @@ For installation and the commands to run the simulations and hardware tests, see
 | &nbsp;&nbsp;&nbsp;&nbsp;[3.1 Pure Pursuit (Baseline)](03_1_pure_pursuit.md) | ✅ |
 | &nbsp;&nbsp;&nbsp;&nbsp;[3.2 LQR Controller](03_2_lqr.md) | ✅ |
 | &nbsp;&nbsp;&nbsp;&nbsp;[3.3 LQG Controller](03_3_lqg.md) | ✅ |
-| [4. Simulation Setup and Testing](04_simulation.md) | ✅ |
+| [4. Simulation Setup and Testing](04_simulation.md) | ✅ Python, ROS 2 and MATLAB simulation |
+| &nbsp;&nbsp;&nbsp;&nbsp;[4.1 Standalone Simulation](04_1_standalone_simulation.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[4.2 ROS 2 Simulation](04_2_ros2_simulation.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[4.3 MATLAB Simulation](04_3_matlab_simulation.md) | ✅ |
 | [5. Hardware Setup and Testing](05_hardware.md) | ✅ |
 | 6. Results and Discussion | ⏳ Planned |
 | 7. Hardware-related Challenges, Tips & Lessons Learned | ✅ In [Section 5.8](05_hardware.md#58-hardware-challenges-and-solutions) |

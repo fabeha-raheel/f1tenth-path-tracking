@@ -37,7 +37,11 @@ nav:
       - 3.1 Pure Pursuit (Baseline): 03_1_pure_pursuit.md
       - 3.2 LQR Controller: 03_2_lqr.md
       - 3.3 LQG Controller: 03_3_lqg.md
-  - 4. Simulation: 04_simulation.md
+  - 4. Simulation:
+      - Overview: 04_simulation.md
+      - 4.1 Standalone Simulation: 04_1_standalone_simulation.md
+      - 4.2 ROS 2 Simulation: 04_2_ros2_simulation.md
+      - 4.3 MATLAB Simulation: 04_3_matlab_simulation.md
   - 5. Hardware: 05_hardware.md
 
 theme:

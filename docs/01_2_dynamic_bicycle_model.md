@@ -113,7 +113,7 @@ for _ in range(2000):                           # 2000 steps of 1 ms = 2 s
 print("yaw rate:", x[5], "rad/s")
 ```
 
-The standalone simulations of [Section 4](04_simulation.md) use this model as the car.
+The standalone simulations of [Section 4.1](04_1_standalone_simulation.md) and [Section 4.3](04_3_matlab_simulation.md) use this model as the car.
 
 **Using your own car.** Create the parameters directly, for example `DynamicBicycleParams(m=3.9, iz=0.05, lf=0.16, lr=0.17, c_af=45.0, c_ar=50.0)`. In the ROS 2 nodes, the same parameters are set in `ros2_ws/src/tracking_ros/config/car.yaml` (real car) and `sim.yaml` (simulation). [Section 1.4](01_4_model_parameters.md) explains how to measure them.
 

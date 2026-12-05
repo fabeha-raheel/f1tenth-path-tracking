@@ -24,6 +24,9 @@ Detailed documentation (vehicle modelling, problem formulation, controller desig
     - 3.2 [LQR Controller](docs/03_2_lqr.md)
     - 3.3 [LQG Controller](docs/03_3_lqg.md)
 4. [Simulation Setup and Testing](docs/04_simulation.md)
+    - 4.1 [Standalone Simulation](docs/04_1_standalone_simulation.md)
+    - 4.2 [ROS 2 Simulation](docs/04_2_ros2_simulation.md)
+    - 4.3 [MATLAB Simulation](docs/04_3_matlab_simulation.md)
 5. [Hardware Setup and Testing](docs/05_hardware.md), including the [hardware challenges and solutions](docs/05_hardware.md#58-hardware-challenges-and-solutions)
 
 ## Repository Structure
@@ -36,6 +39,7 @@ f1tenth-path-tracking/
 │   └── planning/               # Reference paths and tracking errors
 ├── docs/                       # Documentation (modelling, control design, results)
 ├── experiments/                # Standalone simulation and analysis scripts
+├── matlab/                     # MATLAB analysis and simulation (docs Section 4.3)
 ├── paths/                      # Test path CSV files + generator script
 ├── results/                    # Saved run results (created by the ROS node)
 └── ros2_ws/src/
@@ -118,17 +122,17 @@ ros2 pkg executables tracking_ros   # should list: lqg_node, lqr_node, pure_purs
 
 Runs the controllers on the **nonlinear** dynamic bicycle model (`tracking_core/models/nonlinear_bicycle.py`), which acts as the "real car". Run from the repository root.
 
-**Compare controllers** (`experiments/sim_path_tracking.py`): runs LQR and/or pure pursuit on the same path, prints the metrics and saves a comparison figure:
+**Compare controllers** (`experiments/sim_path_tracking.py`): runs LQR, LQG and/or pure pursuit on the same path, prints the metrics and saves a comparison figure (details in [docs Section 4.1](docs/04_1_standalone_simulation.md)):
 
 ```bash
 cd ~/f1tenth-path-tracking
-python3 experiments/sim_path_tracking.py --controllers lqr pure_pursuit    # figure eight, 1 m/s
-python3 experiments/sim_path_tracking.py --controllers lqr pure_pursuit --path circle --radius 1.0
-python3 experiments/sim_path_tracking.py --path-file paths/figure8_r1.0m.csv --speed 1.5 --show
+python3 experiments/sim_path_tracking.py                                   # all three, figure eight, 1 m/s
+python3 experiments/sim_path_tracking.py --path circle --radius 1.0 --speed 1.5
+python3 experiments/sim_path_tracking.py --path-file paths/figure8_r1.0m.csv --speed 2.0 --laps 2 --max-steer 0.36 --noise
 python3 experiments/sim_path_tracking.py --controllers pure_pursuit --pp-lookahead 0.5
 ```
 
-Main options: `--controllers` (`lqr` and/or `pure_pursuit`), `--path` / `--path-file`, `--radius`, `--speed`, `--laps`, `--e1-init`, `--max-steer`, the controller settings `--lqr-q`, `--lqr-r`, `--pp-lookahead`, `--pp-gain`, and `--out` / `--show`. Run with `--help` for the full list.
+Main options: `--controllers` (any of `lqr lqg pure_pursuit`), `--path` / `--path-file`, `--radius`, `--speed`, `--laps`, `--e1-init`, `--max-steer`, `--noise` (sensor noise), the controller settings `--lqr-q`, `--lqr-r`, `--lqg-w`, `--lqg-v`, `--pp-lookahead`, `--pp-gain`, and `--out` / `--show`. Run with `--help` for the full list.
 
 **LQR only** (`experiments/sim_lqr_nonlinear.py`), with the option to switch off the feedforward:
 
@@ -204,7 +208,7 @@ Options: `--length` (straight, m), `--radius` (circle / figure eight, m), `--clo
 
 ### 3.1 Install the simulator
 
-Use the `dev-jazzy` branch of [`f1tenth_gym_ros`](https://github.com/f1tenth/f1tenth_gym_ros) and follow the installation instructions in that branch's README (it also installs `f1tenth_gym`):
+Use the `dev-jazzy` branch of [`f1tenth_gym_ros`](https://github.com/f1tenth/f1tenth_gym_ros). The complete step-by-step installation (including `f1tenth_gym` in a virtual environment) and tests on the Levine track are in [docs Section 4.2](docs/04_2_ros2_simulation.md). It starts with:
 
 ```bash
 mkdir -p ~/sim_ws/src && cd ~/sim_ws/src
@@ -218,7 +222,7 @@ git clone -b dev-jazzy https://github.com/f1tenth/f1tenth_gym_ros.git
 - [ ] `ros2 topic info /drive` shows type `ackermann_msgs/msg/AckermannDriveStamped`.
 - [ ] While turning, `ros2 topic echo /ego_racecar/odom --field twist.twist` shows a non-zero `angular.z`.
 - [ ] The odometry `header.frame_id` is `map` (otherwise change `path_frame` in `config/sim.yaml`).
-- [ ] Check whether the simulator pose is at the CG or the rear axle. If it is the rear axle, set `cg_offset: 0.17145` in `config/sim.yaml`.
+- [ ] The simulator pose is at the rear axle (`base_link`), so `cg_offset: 0.17145` in `config/sim.yaml`. Use 0 only for a simulator that publishes the CG pose.
 - [ ] The map has enough free space around the start pose for the synthetic path (default: 1.5 m radius circle), or use a track centerline CSV (Section 3.4).
 
 ### 3.3 Run
@@ -226,6 +230,7 @@ git clone -b dev-jazzy https://github.com/f1tenth/f1tenth_gym_ros.git
 Terminal 1: simulator
 
 ```bash
+source ~/sim_ws/.venv/bin/activate
 source /opt/ros/jazzy/setup.bash
 source ~/sim_ws/install/setup.bash
 ros2 launch f1tenth_gym_ros gym_bridge_launch.py

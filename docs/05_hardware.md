@@ -1,6 +1,6 @@
 # 5. Hardware Setup and Testing
 
-This section describes the F1TENTH (RoboRacer) car, its software stack, and the procedure for testing the path-tracking controllers on it. The same ROS 2 nodes as in simulation ([Section 4.2](04_simulation.md#42-ros-2-simulation)) are used; only the platform configuration changes.
+This section describes the F1TENTH (RoboRacer) car, its software stack, and the procedure for testing the path-tracking controllers on it. The same ROS 2 nodes as in simulation ([Section 4.2](04_2_ros2_simulation.md)) are used; only the platform configuration changes.
 
 **Contents**
 
@@ -339,4 +339,4 @@ The issues below were met while bringing the controllers onto the car, in the or
 
 ---
 
-**Previous:** [4. Simulation Setup and Testing](04_simulation.md)
+**Previous:** [4.3 MATLAB Simulation](04_3_matlab_simulation.md)

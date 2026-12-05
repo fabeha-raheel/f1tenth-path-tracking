@@ -123,7 +123,7 @@ for k in range(3000):                                # 1 ms steps
 print(err.as_array())                                # [e1, e1_dot, e2, e2_dot] after 3 s
 ```
 
-With a fixed steering angle the car drifts off the path; the controllers of [Section 3](03_control_approaches.md) close the loop by computing $\delta$ from these errors. The full closed-loop simulation is `experiments/sim_path_tracking.py` ([Section 4](04_simulation.md)).
+With a fixed steering angle the car drifts off the path; the controllers of [Section 3](03_control_approaches.md) close the loop by computing $\delta$ from these errors. The full closed-loop simulation is `experiments/sim_path_tracking.py` ([Section 4.1](04_1_standalone_simulation.md)).
 
 ## References
 

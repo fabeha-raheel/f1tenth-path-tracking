@@ -80,7 +80,7 @@ python3 paths/generate_path.py figure8 --radius 1.0
 
 The paths start at $(0, 0)$ heading along $+x$, in the car's start frame. With `path_relative:=true`, the ROS 2 node places the path at the car's pose when it starts.
 
-**In the ROS 2 node.** The odometry pose refers to `base_link`, which on the car is at the rear axle. The node moves it to the CG with the parameter `cg_offset` ($l_r$ on the car, 0 in the simulator) before computing the errors:
+**In the ROS 2 node.** The odometry pose refers to `base_link`, which is at the rear axle on the car and in the F1TENTH simulator. The node moves it to the CG with the parameter `cg_offset` ($l_r$ = 0.17145 m) before computing the errors:
 
 ```math
 x_{cg} = x + l_{\text{off}} \cos\psi, \qquad
