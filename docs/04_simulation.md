@@ -171,8 +171,8 @@ python3 experiments/run_figure8_tests.py --campaign sim_check --platform sim --y
 python3 experiments/comparative_results_generation.py results/sim_check
 ```
 
-The standalone simulation reproduces the same test matrix much faster (Section 3.4.5 shows its LQR vs LQG results).
+The standalone simulation reproduces the same test matrix much faster ([Section 3.3](03_3_lqg.md) shows its LQR vs LQG results).
 
 ---
 
-**Previous:** [3. Path Tracking Control Approaches](03_control_approaches.md) · **Next:** [5. Hardware Setup and Testing](05_hardware.md)
+**Previous:** [3.3 LQG Controller](03_3_lqg.md) · **Next:** [5. Hardware Setup and Testing](05_hardware.md)

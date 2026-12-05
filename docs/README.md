@@ -19,7 +19,10 @@ For installation and the commands to run the simulations and hardware tests, see
 | &nbsp;&nbsp;&nbsp;&nbsp;[2.3 Linearization and Discretization](02_3_linearization_discretization.md) | ✅ |
 | &nbsp;&nbsp;&nbsp;&nbsp;[2.4 Properties of the Error Model](02_4_error_model_properties.md) | ✅ |
 | &nbsp;&nbsp;&nbsp;&nbsp;[2.5 Performance Metrics](02_5_performance_metrics.md) | ✅ |
-| [3. Path Tracking Control Approaches](03_control_approaches.md) | ✅ Pure pursuit, Stanley, LQR, LQG |
+| [3. Path Tracking Control Approaches](03_control_approaches.md) | ✅ Pure pursuit (baseline), LQR, LQG |
+| &nbsp;&nbsp;&nbsp;&nbsp;[3.1 Pure Pursuit (Baseline)](03_1_pure_pursuit.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[3.2 LQR Controller](03_2_lqr.md) | ✅ |
+| &nbsp;&nbsp;&nbsp;&nbsp;[3.3 LQG Controller](03_3_lqg.md) | ✅ |
 | [4. Simulation Setup and Testing](04_simulation.md) | ✅ |
 | [5. Hardware Setup and Testing](05_hardware.md) | ✅ |
 | 6. Results and Discussion | ⏳ Planned |

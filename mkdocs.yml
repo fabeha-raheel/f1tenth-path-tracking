@@ -32,7 +32,11 @@ nav:
       - 2.3 Linearization and Discretization: 02_3_linearization_discretization.md
       - 2.4 Properties of the Error Model: 02_4_error_model_properties.md
       - 2.5 Performance Metrics: 02_5_performance_metrics.md
-  - 3. Control Approaches: 03_control_approaches.md
+  - 3. Control Approaches:
+      - Overview: 03_control_approaches.md
+      - 3.1 Pure Pursuit (Baseline): 03_1_pure_pursuit.md
+      - 3.2 LQR Controller: 03_2_lqr.md
+      - 3.3 LQG Controller: 03_3_lqg.md
   - 4. Simulation: 04_simulation.md
   - 5. Hardware: 05_hardware.md
 

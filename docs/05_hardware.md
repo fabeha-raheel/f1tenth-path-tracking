@@ -76,7 +76,7 @@ Consequences:
 - The test paths are placed **relative to the car's start pose** (`path_relative:=true`), so only short-term odometry accuracy matters. Keep runs short (a few metres, one or two laps).
 - The reported "actual" trajectory is the node's estimate (wheel speed + gyro), not ground truth. Wheel slip and gyro drift are not visible in it. An external reference (floor markings, video) is needed to check the real path.
 - On the bench (wheels off the ground) the odometry still integrates the wheel speed, so bench runs test the software and the commands, not the path tracking.
-- The LQR's error rate $\dot e_1$ is approximate (no $v_y$). The **LQG** estimates them instead, using the IMU gyro's measured yaw rate ([Section 3.4](03_control_approaches.md#34-lqg-controller)). The geometric controllers use only the pose and are not affected.
+- The LQR's error rate $\dot e_1$ is approximate (no $v_y$). The **LQG** estimates them instead, using the IMU gyro's measured yaw rate ([Section 3.3](03_3_lqg.md)). The geometric controllers use only the pose and are not affected.
 - `base_link` is at the rear axle, so `cg_offset` = $l_r$ = 0.17145 m in `config/car.yaml`.
 
 **Later, map-based localization.** For longer runs or map-frame paths, use a localization package such as the F1TENTH [`particle_filter`](https://github.com/f1tenth/particle_filter). It must be installed separately and needs `range_libc` and a map. Set `pose_topic` to its output (e.g. `/pf/pose/odom`) and `path_frame: map`, and keep `velocity_topic: /odom`.

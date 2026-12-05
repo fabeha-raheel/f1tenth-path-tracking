@@ -27,7 +27,7 @@ The open-loop system is therefore only marginally stable, and the stable eigenva
 
 has full rank 4 at all speeds from 0.5 to 5 m/s. The steering angle alone can therefore drive all four error states, and a stabilizing state-feedback gain (such as the LQR gain) exists.
 
-**4. Curvature acts as a disturbance.** On a curve, the term $B_2 \dot\psi_{\text{des}} = B_2 \kappa v_x$ is nonzero. It pushes the car off the path, and pure state feedback $\delta = -K\mathbf{x}$ settles with a constant lateral error. The controllers add a **feedforward** steering term computed from the curvature to remove it ([Section 3.3.3](03_control_approaches.md#333-curvature-feedforward)).
+**4. Curvature acts as a disturbance.** On a curve, the term $B_2 \dot\psi_{\text{des}} = B_2 \kappa v_x$ is nonzero. It pushes the car off the path, and pure state feedback $\delta = -K\mathbf{x}$ settles with a constant lateral error. The controllers add a **feedforward** steering term computed from the curvature to remove it ([Section 3.2](03_2_lqr.md)).
 
 **5. Steady-state cornering.** On a curve of constant radius $R$ at constant speed, the errors settle ($\dot e_1 = \dot e_2 = 0$, so $\ddot e_1 = \ddot e_2 = 0$). Rows 2 and 4 of the model then give two equations in two unknowns, $e_2$ and $\delta$ ($e_1$ does not appear, property 1):
 

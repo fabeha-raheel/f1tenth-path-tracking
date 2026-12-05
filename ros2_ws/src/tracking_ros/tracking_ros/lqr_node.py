@@ -1,4 +1,4 @@
-"""ROS 2 node: LQR path-tracking controller on the dynamic bicycle model (docs Section 3.3).
+"""ROS 2 node: LQR path-tracking controller on the dynamic bicycle model (docs Section 3.2).
 
 Parameters (config/lqr.yaml), in addition to the common ones of
 ``path_tracking_node.PathTrackingNode`` (config/sim.yaml, config/car.yaml):

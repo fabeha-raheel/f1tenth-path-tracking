@@ -20,6 +20,9 @@ Detailed documentation (vehicle modelling, problem formulation, controller desig
     - 2.4 [Properties of the Error Model](docs/02_4_error_model_properties.md)
     - 2.5 [Performance Metrics](docs/02_5_performance_metrics.md)
 3. [Path Tracking Control Approaches](docs/03_control_approaches.md)
+    - 3.1 [Pure Pursuit (Baseline)](docs/03_1_pure_pursuit.md)
+    - 3.2 [LQR Controller](docs/03_2_lqr.md)
+    - 3.3 [LQG Controller](docs/03_3_lqg.md)
 4. [Simulation Setup and Testing](docs/04_simulation.md)
 5. [Hardware Setup and Testing](docs/05_hardware.md), including the [hardware challenges and solutions](docs/05_hardware.md#58-hardware-challenges-and-solutions)
 

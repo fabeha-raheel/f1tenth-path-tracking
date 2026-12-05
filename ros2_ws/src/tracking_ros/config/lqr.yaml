@@ -1,4 +1,4 @@
-# LQR controller parameters (docs Section 3.3), for simulation and the car.
+# LQR controller parameters (docs Section 3.2), for simulation and the car.
 /**:
   ros__parameters:
     q_diag: [10.0, 0.0, 1.0, 0.0]   # Q = diag(q) for [e1, e1_dot, e2, e2_dot]

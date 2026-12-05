@@ -1,4 +1,4 @@
-"""ROS 2 node: Stanley path-tracking controller (see docs Section 3.2).
+"""ROS 2 node: Stanley path-tracking controller (optional; not covered in the docs).
 
 Parameters (config/stanley.yaml), in addition to the common ones of
 ``path_tracking_node.PathTrackingNode`` (config/sim.yaml, config/car.yaml):
