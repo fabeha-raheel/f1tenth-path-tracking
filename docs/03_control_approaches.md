@@ -193,7 +193,7 @@ where $P = P^\top \succ 0$ is the solution of the **discrete algebraic Riccati e
 P = A_d^\top P A_d - A_d^\top P B_{1d} \left(R + B_{1d}^\top P B_{1d}\right)^{-1} B_{1d}^\top P A_d + Q .
 ```
 
-A unique stabilizing solution exists because $(A_d, B_{1d})$ is controllable ([Section 2.3](02_3_linearization_discretization.md)) and $(A_d, Q^{1/2})$ is observable for the chosen $Q$: $e_1$ and $e_2$ are weighted, and their rates are observable through the dynamics. The closed loop $A_d - B_{1d}K$ is then asymptotically stable. The DARE is solved with `scipy.linalg.solve_discrete_are`.
+A unique stabilizing solution exists because $(A_d, B_{1d})$ is controllable ([Section 2.4](02_4_error_model_properties.md)) and $(A_d, Q^{1/2})$ is observable for the chosen $Q$: $e_1$ and $e_2$ are weighted, and their rates are observable through the dynamics. The closed loop $A_d - B_{1d}K$ is then asymptotically stable. The DARE is solved with `scipy.linalg.solve_discrete_are`.
 
 ### 3.3.3 Curvature Feedforward
 
@@ -206,7 +206,7 @@ On a curve, the disturbance $B_2\dot\psi_{\text{des}}$ makes state feedback alon
 With this term:
 
 - the steady-state **lateral error is zero**;
-- the steady-state **heading error** is $e_{2,ss} = -\beta_{ss}$ ([Section 2.3](02_3_linearization_discretization.md)), independent of $K$;
+- the steady-state **heading error** is $e_{2,ss} = -\beta_{ss}$ ([Section 2.4](02_4_error_model_properties.md)), independent of $K$;
 - the **total** steady steering, $\delta_{ss} = \delta_{ff} - k_3 e_{2,ss} = L\kappa + K_v a_y$, equals the steering needed for steady cornering ([Section 1.4](01_4_model_parameters.md#steady-state-cornering-and-understeer)). Part of it comes from the feedback through $k_3 e_{2,ss}$.
 
 Example ($R = 1.5$ m, $v_x = 1$ m/s, default weights): $\delta_{ff} = 0.092$ rad, $-k_3 e_{2,ss} = 0.130$ rad, total $\delta_{ss} = 0.222$ rad.
@@ -480,4 +480,4 @@ The LQR / LQG comparison on the real car is generated with the experiment campai
 
 ---
 
-**Previous:** [2.3 Linearization and Discretization](02_3_linearization_discretization.md) · **Next:** [4. Simulation Setup and Testing](04_simulation.md)
+**Previous:** [2.5 Performance Metrics](02_5_performance_metrics.md) · **Next:** [4. Simulation Setup and Testing](04_simulation.md)

@@ -39,14 +39,7 @@ Together with their rates, they form the **error state** used by the controllers
 
 How the rates are computed, and how the errors evolve, is derived in [Section 2.2](02_2_error_dynamics.md).
 
-**Performance metrics.** Each run is evaluated with the same metrics (written to `summary.md` in every results folder):
-
-| Metric | Definition |
-|---|---|
-| RMS / max. lateral error | $\sqrt{\frac{1}{N}\sum_k e_{1,k}^2}$, $\max_k \lvert e_{1,k}\rvert$ |
-| RMS / max. heading error | Same for $e_2$ |
-| Steering saturation | Fraction of time at the steering limit |
-| Speed tracking | Mean measured speed vs `target_speed` |
+How tracking performance is measured is described in [Section 2.5](02_5_performance_metrics.md).
 
 **Implementation and usage.** The reference path is implemented in `tracking_core/planning/reference_path.py`:
 

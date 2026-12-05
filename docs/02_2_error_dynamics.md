@@ -92,7 +92,7 @@ with $F_{yf}$ and $F_{yr}$ from Step 6. It has
 - one **control input**: the steering angle $\delta$;
 - one **known disturbance**: the desired yaw rate $\dot\psi_{\text{des}} = \kappa v_x$ (and its derivative $\ddot\psi_{\text{des}}$, which is zero on paths of constant curvature).
 
-On a straight path with zero errors, all terms are zero: the car stays on the path with $\delta = 0$. On a curve, a nonzero steering angle is needed to balance $\dot\psi_{\text{des}}$ ([Section 2.3](02_3_linearization_discretization.md)).
+On a straight path with zero errors, all terms are zero: the car stays on the path with $\delta = 0$. On a curve, a nonzero steering angle is needed to balance $\dot\psi_{\text{des}}$ ([Section 2.4](02_4_error_model_properties.md)).
 
 **Implementation and usage.** The code does not integrate this error model directly. In simulation, the nonlinear **vehicle** model is integrated ([Section 1.2](01_2_dynamic_bicycle_model.md)) and the errors are computed from the car's state at every step with `ReferencePath.tracking_error()`. This is equivalent, and it also includes the effects this derivation neglects (for example a varying speed). `tracking_error()` computes
 

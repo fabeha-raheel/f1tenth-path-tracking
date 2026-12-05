@@ -17,6 +17,8 @@ Detailed documentation (vehicle modelling, problem formulation, controller desig
     - 2.1 [The Path Tracking Problem](docs/02_1_path_tracking_problem.md)
     - 2.2 [Error Dynamics](docs/02_2_error_dynamics.md)
     - 2.3 [Linearization and Discretization](docs/02_3_linearization_discretization.md)
+    - 2.4 [Properties of the Error Model](docs/02_4_error_model_properties.md)
+    - 2.5 [Performance Metrics](docs/02_5_performance_metrics.md)
 3. [Path Tracking Control Approaches](docs/03_control_approaches.md)
 4. [Simulation Setup and Testing](docs/04_simulation.md)
 5. [Hardware Setup and Testing](docs/05_hardware.md), including the [hardware challenges and solutions](docs/05_hardware.md#58-hardware-challenges-and-solutions)

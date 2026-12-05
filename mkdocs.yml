@@ -30,6 +30,8 @@ nav:
       - 2.1 The Path Tracking Problem: 02_1_path_tracking_problem.md
       - 2.2 Error Dynamics: 02_2_error_dynamics.md
       - 2.3 Linearization and Discretization: 02_3_linearization_discretization.md
+      - 2.4 Properties of the Error Model: 02_4_error_model_properties.md
+      - 2.5 Performance Metrics: 02_5_performance_metrics.md
   - 3. Control Approaches: 03_control_approaches.md
   - 4. Simulation: 04_simulation.md
   - 5. Hardware: 05_hardware.md

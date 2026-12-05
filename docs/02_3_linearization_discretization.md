@@ -1,6 +1,6 @@
 # 2.3 Linearization and Discretization
 
-The error model of [Section 2.2](02_2_error_dynamics.md) is nonlinear. The LQR and LQG controllers need a **linear, discrete-time** model. This page linearizes the error model, discretizes it, and lists the properties that matter for controller design. The steps are the same as for the vehicle model in [Section 1.3](01_3_linearization_discretization.md).
+The error model of [Section 2.2](02_2_error_dynamics.md) is nonlinear. The LQR and LQG controllers need a **linear, discrete-time** model. This page linearizes the error model and discretizes it. The steps are the same as for the vehicle model in [Section 1.3](01_3_linearization_discretization.md).
 
 **Step 1: Small-error assumptions.** Near the path, the errors, the steering angle and the slip angles are small [1, Sec. 2.5]:
 
@@ -131,18 +131,7 @@ B_{2d} =
 
 The matrices depend on $v_x$, so the controllers recompute them at the measured speed at every step (with a minimum of `min_speed` = 0.5 m/s).
 
-**Properties of the linear error model.**
-
-- **Open-loop behaviour.** $A$ has two eigenvalues at zero and the two stable eigenvalues of the lateral and yaw motion ([Section 1.3](01_3_linearization_discretization.md)). Without feedback the errors are never corrected.
-- **Controllability.** $(A_d, B_{1d})$ has full rank 4 at all speeds from 0.5 to 5 m/s: the steering angle alone can drive all four error states.
-- **Curvature is a disturbance.** On a curve, $B_2 \dot\psi_{\text{des}} \neq 0$. With state feedback alone, the car settles with a constant lateral offset. A curvature **feedforward** term removes it ([Section 3.3.3](03_control_approaches.md#333-curvature-feedforward)).
-- **Steady-state heading error.** On a curve of radius $R$, even with $e_1 = 0$, the heading error settles at
-
-    ```math
-    e_{2,ss} = -\frac{l_r}{R} + \frac{l_f m v_x^2}{2C_{\alpha r} L R} = -\beta_{ss},
-    ```
-
-    the negative of the car's steady sideslip angle at the CG. While cornering, the car points slightly inwards of its direction of motion. This is a property of the vehicle and cannot be removed by steering. Example: on a 1 m circle at 1 m/s, $e_{2,ss} = -0.15$ rad (−8.8°).
+The properties of this model that matter for controller design (controllability, the effect of curvature, the steady-state heading error) are discussed in [Section 2.4](02_4_error_model_properties.md).
 
 **Implementation and usage.** The linear error model is implemented in `tracking_core/models/dynamic_bicycle.py`:
 
@@ -180,4 +169,4 @@ Numbering as in the [Section 2 reference list](02_problem_formulation.md#referen
 
 ---
 
-**Previous:** [2.2 Error Dynamics](02_2_error_dynamics.md) · **Next:** [3. Path Tracking Control Approaches](03_control_approaches.md)
+**Previous:** [2.2 Error Dynamics](02_2_error_dynamics.md) · **Next:** [2.4 Properties of the Error Model](02_4_error_model_properties.md)

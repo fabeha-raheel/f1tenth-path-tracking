@@ -17,9 +17,11 @@ paths/                       # test paths as CSV files, and generate_path.py to 
 ## Contents
 
 - **[2. Path Tracking Problem Formulation](02_problem_formulation.md)** (this page)
-    - **[2.1 The Path Tracking Problem](02_1_path_tracking_problem.md)**: problem statement, reference path, tracking errors and performance metrics.
+    - **[2.1 The Path Tracking Problem](02_1_path_tracking_problem.md)**: problem statement, reference path and tracking errors.
     - **[2.2 Error Dynamics](02_2_error_dynamics.md)**: step-by-step derivation of the error model from the dynamic bicycle model.
-    - **[2.3 Linearization and Discretization](02_3_linearization_discretization.md)**: the linear, discrete-time error model used by the LQR and LQG, and its properties.
+    - **[2.3 Linearization and Discretization](02_3_linearization_discretization.md)**: the linear, discrete-time error model used by the LQR and LQG.
+    - **[2.4 Properties of the Error Model](02_4_error_model_properties.md)**: equilibrium, controllability, the effect of curvature and the steady-state errors on a curve.
+    - **[2.5 Performance Metrics](02_5_performance_metrics.md)**: the metrics used to compare the controllers, and where they are computed.
 
 ## References
 
