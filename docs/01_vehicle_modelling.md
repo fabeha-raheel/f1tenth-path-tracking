@@ -1,15 +1,22 @@
 # 1. F1TENTH Vehicle Modelling
 
-This section describes the vehicle models used to design and test the path-tracking controllers on the F1TENTH platform: the equations of motion, how the nonlinear model is built, how it is linearized and discretized for controller design, and the parameter values used for the car.
+A vehicle model predicts how the car moves for a given steering angle and speed. The path-tracking controllers in this repository are designed with these models, and the simulator uses them to test the controllers before they run on the car.
+
+All vehicle models are in the `tracking_core/models/` package:
+
+```text
+tracking_core/models/
+├── kinematic_bicycle.py   # kinematic bicycle model (geometry only, no tire forces)
+├── dynamic_bicycle.py     # linear dynamic bicycle model (Rajamani), used to design LQR and LQG
+└── nonlinear_bicycle.py   # nonlinear dynamic bicycle model, used as the simulated "plant"
+```
+
+The package is plain Python with NumPy and SciPy only. It does not depend on ROS 2, so the models can be imported in scripts, notebooks and unit tests.
 
 **Contents**
 
+- [Overview of the models](#overview-of-the-models)
 - [1.1 Kinematic Bicycle Model](#11-kinematic-bicycle-model)
-  - [1.1.1 Assumptions and Ackermann Geometry](#111-assumptions-and-ackermann-geometry)
-  - [1.1.2 Equations of Motion](#112-equations-of-motion)
-  - [1.1.3 Steering and Curvature](#113-steering-and-curvature)
-  - [1.1.4 Linearization](#114-linearization)
-  - [1.1.5 Validity: Kinematic vs Dynamic Model](#115-validity-kinematic-vs-dynamic-model)
 - [1.2 Dynamic Bicycle Model](#12-dynamic-bicycle-model)
   - [1.2.1 Assumptions](#121-assumptions)
   - [1.2.2 Coordinate Frames, States and Inputs](#122-coordinate-frames-states-and-inputs)
@@ -25,75 +32,65 @@ This section describes the vehicle models used to design and test the path-track
 
 ### Overview of the models
 
-| Model | Purpose in this project | Status |
-|---|---|---|
-| Kinematic bicycle model | Geometric controllers (pure pursuit, Stanley); low-speed model without tire slip | ✅ `tracking_core/models/kinematic_bicycle.py` |
-| Nonlinear dynamic bicycle model | "Plant" for simulation: tests the controllers against the more complete model | ✅ `tracking_core/models/nonlinear_bicycle.py` |
-| Linear dynamic bicycle model (Rajamani) | Controller design (LQR, LQG) | ✅ `tracking_core/models/dynamic_bicycle.py` |
+All three models are **bicycle (single-track) models**: the two front wheels are lumped into one front wheel and the two rear wheels into one rear wheel. They differ in whether tire forces are modelled and whether the equations are linearized.
 
-The controllers are designed on the **linear** model and tested on the **nonlinear** model (in simulation) and on the real car. The path-tracking **error dynamics**, which are derived from the linear model in this section, are presented in [Section 2](02_problem_formulation.md).
+| Model (file) | What it models | Pros | Cons | Used in this repository for | Literature |
+|---|---|---|---|---|---|
+| **Kinematic bicycle** (`kinematic_bicycle.py`) | Motion from the steering geometry alone; the wheels roll without slip. | Simple: few states and one geometric parameter (wheelbase $L$). No tire parameters to identify. Valid down to zero speed. | Ignores tire slip, mass and inertia. Overestimates how fast the car turns at high speed or high lateral acceleration. | Pure pursuit and Stanley (geometric controllers); the baseline. | Rajamani [1, Sec. 2.2]; Kong et al. [4]; Polack et al. [5] |
+| **Linear dynamic bicycle** (`dynamic_bicycle.py`) | Lateral and yaw dynamics with a linear tire model, linearized at a constant forward speed $v_x$. | Linear state-space model $(A, B)$ for a given speed, so LQR and Kalman filter (LQG) design apply directly. Includes tire slip. | Valid only for small angles and slip, below the friction limit. Speed is a fixed parameter, so the model is recomputed when the speed changes. Undefined at $v_x = 0$. | Design of the LQR and LQG controllers ([Sections 2](02_problem_formulation.md) and [3](03_control_approaches.md)). | Rajamani [1, Ch. 2]; Kong et al. [4] |
+| **Nonlinear dynamic bicycle** (`nonlinear_bicycle.py`) | Full planar motion: position, heading, longitudinal and lateral velocity and yaw rate, with nonlinear kinematics and saturated tire forces. | Most realistic of the three. Captures large angles and the friction limit. | Needs mass, inertia and tire parameters. Nonlinear, so not used directly for linear controller design. Inaccurate at very low speed. | The simulated car ("plant") on which all controllers are tested. | Rajamani [1, Ch. 2]; CommonRoad single-track model [3]; f1tenth_gym [2] |
+
+In short, the controllers are **designed** on the linear dynamic model and **tested** on the nonlinear dynamic model (in simulation) and on the real car. The baseline controller, pure pursuit, is based on the kinematic model.
 
 ---
 
 ## 1.1 Kinematic Bicycle Model
 
-The kinematic bicycle model describes the motion of the car from its geometry alone, without forces or tire slip [1, Sec. 2.2]. It is the model behind the geometric path-tracking controllers, pure pursuit and Stanley ([Section 3](03_control_approaches.md)).
+The kinematic bicycle model describes the motion of the car using only its geometry [1, Sec. 2.2]. It assumes that each wheel moves in the direction it points (no tire slip), which holds at low speed and low lateral acceleration.
 
-### 1.1.1 Assumptions and Ackermann Geometry
+<p align="center">
+  <img src="figures/kinematic_bicycle_model.svg" alt="Kinematic bicycle model" width="700">
+</p>
+<p align="center"><em>Figure 1.1: Kinematic bicycle model. ICR: instantaneous center of rotation. CG: center of gravity.</em></p>
 
-1. Planar motion and single-track representation, as in Section 1.2.1.
-2. **No tire slip:** each wheel moves in the direction it points ($\alpha_f = \alpha_r = 0$). This holds at low speed and low lateral acceleration.
-3. Front-wheel steering with angle $\delta$.
+| Symbol | Description | Unit |
+|---|---|---|
+| $X, Y$ | Position of the rear-axle center in the global frame | m |
+| $\psi$ | Heading angle, measured counter-clockwise from the $X$ axis | rad |
+| $v$ | Speed of the rear-axle center | m/s |
+| $\delta$ | Front steering angle (positive = left) | rad |
+| $a$ | Longitudinal acceleration | m/s² |
+| $l_r, l_f$ | Distance from the CG to the rear / front axle | m |
+| $L = l_f + l_r$ | Wheelbase | m |
+| $R$ | Turning radius of the rear axle | m |
+| $\beta$ | Sideslip angle at the CG (only for the CG reference point) | rad |
 
-With no slip, the velocity of each axle is perpendicular to its axle line, so the car rotates about the **instantaneous center of rotation**: the intersection of the rear axle line and the line perpendicular to the front wheel. This is the single-track version of **Ackermann steering geometry**, which the car's steering linkage approximates. The rear axle then moves on a circle of radius
+Because the wheels do not slip, the car rotates about the **instantaneous center of rotation (ICR)**: the point where the rear axle line meets the line perpendicular to the front wheel. From Figure 1.1, the rear axle moves on a circle of radius $R = L/\tan\delta$.
 
-```math
-R_{\text{rear}} = \frac{L}{\tan\delta}.
-```
-
-### 1.1.2 Equations of Motion
-
-The state is $[X, Y, \psi, v]^\top$, where $(X, Y)$ is the position of a reference point and $v$ its speed; the inputs are $\delta$ and the acceleration $a$. Two reference points are used.
-
-**Rear axle** (the `base_link` of the F1TENTH car; used by pure pursuit):
+**Equations of motion.** The reference point is the rear-axle center, which is the `base_link` frame of the F1TENTH car:
 
 ```math
 \dot X = v\cos\psi, \qquad
 \dot Y = v\sin\psi, \qquad
-\dot\psi = \frac{v\,\tan\delta}{L}, \qquad
+\dot\psi = \frac{v\tan\delta}{L}, \qquad
 \dot v = a
 ```
 
-**Center of gravity**, with the kinematic sideslip angle $\beta$:
+The heading equation follows from $\dot\psi = v/R$. Equivalently, the path curvature is $\kappa = \tan\delta / L$, so the steering angle needed to follow a path of curvature $\kappa$ is $\delta = \arctan(L\kappa)$. Pure pursuit uses this relation ([Section 3](03_control_approaches.md)).
+
+**State-space representation.** With state $\mathbf{x} = [X, Y, \psi, v]^\top$ and input $\mathbf{u} = [\delta, a]^\top$, the model is the nonlinear state equation
 
 ```math
-\beta = \arctan\!\left(\frac{l_r \tan\delta}{L}\right)
+\dot{\mathbf{x}} = f(\mathbf{x}, \mathbf{u}) =
+\begin{bmatrix}
+v\cos\psi \\
+v\sin\psi \\
+\dfrac{v\tan\delta}{L} \\
+a
+\end{bmatrix}.
 ```
 
-```math
-\dot X = v\cos(\psi + \beta), \qquad
-\dot Y = v\sin(\psi + \beta), \qquad
-\dot\psi = \frac{v\cos\beta\,\tan\delta}{L}, \qquad
-\dot v = a
-```
-
-The CG moves on a circle of radius $\sqrt{R_{\text{rear}}^2 + l_r^2}$. The model is implemented in `KinematicBicycleModel` (`reference="rear"` or `"cg"`) and integrated with RK4, like the nonlinear dynamic model.
-
-### 1.1.3 Steering and Curvature
-
-For the rear-axle reference, the curvature of the path followed by the car is $\kappa = \dot\psi / v$, which gives the key relation used by the geometric controllers:
-
-```math
-\kappa = \frac{\tan\delta}{L}
-\quad\Longleftrightarrow\quad
-\delta = \arctan(L\,\kappa).
-```
-
-This is `steering_from_curvature()` / `curvature_from_steering()` in the code. With the F1TENTH wheelbase $L = 0.33$ m, a 1.5 m circle needs $\delta = 0.217$ rad.
-
-### 1.1.4 Linearization
-
-Jacobian linearization of the rear-axle model about a heading $\psi_0$, steering $\delta_0$ and speed $v_0$, with state $[X, Y, \psi, v]$ and input $[\delta, a]$, gives (`KinematicBicycleModel.linearize()`):
+Linearizing about an operating point $(\psi_0, v_0, \delta_0)$ gives $\Delta\dot{\mathbf{x}} = A \Delta\mathbf{x} + B \Delta\mathbf{u}$ with
 
 ```math
 A =
@@ -113,20 +110,48 @@ B =
 \end{bmatrix}.
 ```
 
-Unlike the dynamic model, this model has no lateral or yaw dynamics of its own: the heading responds instantly to the steering angle.
+**CG reference point (optional).** If the position of the CG is needed instead of the rear axle, the CG moves at the sideslip angle $\beta = \arctan(l_r\tan\delta / L)$ to the heading:
 
-### 1.1.5 Validity: Kinematic vs Dynamic Model
+```math
+\dot X = v\cos(\psi + \beta), \qquad
+\dot Y = v\sin(\psi + \beta), \qquad
+\dot\psi = \frac{v\cos\beta\tan\delta}{L}, \qquad
+\dot v = a
+```
 
-Steady-state yaw rate for $\delta = 0.2$ rad, kinematic (CG) model vs the nonlinear dynamic model of Section 1.2:
+where $v$ is now the speed of the CG.
 
-| Speed | Kinematic | Dynamic | Difference |
-|---|---|---|---|
-| 0.5 m/s | 0.305 rad/s | 0.306 rad/s | −0.3 % |
-| 1.0 m/s | 0.611 rad/s | 0.607 rad/s | +0.6 % |
-| 2.0 m/s | 1.221 rad/s | 1.173 rad/s | +4.1 % |
-| 4.0 m/s | 2.442 rad/s | 2.109 rad/s | +15.8 % |
+**Implementation and usage.** The model is in `tracking_core/models/kinematic_bicycle.py`:
 
-The kinematic model is accurate at the test speeds (≤ 1–2 m/s). At higher speeds it overestimates how fast the car turns, because it ignores tire slip and understeer. This is why the geometric controllers lose accuracy as speed increases, and why the dynamic model is used for the LQR.
+| Name | Description |
+|---|---|
+| `KinematicBicycleParams(wheelbase, lr, max_steer)` | Geometry of the car. `f1tenth_gym_defaults()` returns $L = 0.33$ m, $l_r = 0.17145$ m and $\delta_{\max} = 0.4189$ rad. |
+| `KinematicBicycleModel(params, reference="rear")` | The model. `reference` is `"rear"` (rear axle, default) or `"cg"`. |
+| `.derivatives(state, delta, a)` | Returns $\dot{\mathbf{x}} = f(\mathbf{x}, \mathbf{u})$. The steering is clipped to $\pm\delta_{\max}$. |
+| `.step(state, delta, a, dt)` | Integrates one time step with 4th-order Runge-Kutta. |
+| `.linearize(v, delta0, psi0)` | Returns the matrices $(A, B)$ above (rear reference only). |
+| `steering_from_curvature(kappa, L)`, `curvature_from_steering(delta, L)` | $\delta = \arctan(L\kappa)$ and $\kappa = \tan\delta / L$. |
+
+Example: simulate the car for 2 s at 1 m/s with a constant steering angle, and compute the steering needed for a 1 m radius circle.
+
+```python
+import numpy as np
+from tracking_core.models.kinematic_bicycle import (
+    KinematicBicycleModel, KinematicBicycleParams, steering_from_curvature)
+
+params = KinematicBicycleParams.f1tenth_gym_defaults()
+model = KinematicBicycleModel(params, reference="rear")
+
+x = np.array([0.0, 0.0, 0.0, 1.0])            # [X, Y, psi, v]
+for _ in range(100):                          # 100 steps of 20 ms = 2 s
+    x = model.step(x, delta=0.2, a=0.0, dt=0.02)
+print(x)
+
+delta = steering_from_curvature(1.0, params.wheelbase)   # 1 m radius: kappa = 1 1/m
+A, B = model.linearize(v=1.0, delta0=delta)
+```
+
+The pure pursuit controller (`tracking_core/controllers/pure_pursuit.py`) uses `steering_from_curvature` to convert its target curvature into a steering angle.
 
 ---
 
@@ -153,7 +178,7 @@ The **linear** model additionally assumes:
 <p align="center">
   <img src="figures/dynamic_bicycle_model.svg" alt="Dynamic bicycle model" width="760">
 </p>
-<p align="center"><em>Figure 1.1: Dynamic bicycle model. CG: center of gravity. Angles are exaggerated for clarity.</em></p>
+<p align="center"><em>Figure 1.2: Dynamic bicycle model. CG: center of gravity. Angles are exaggerated for clarity.</em></p>
 
 Two frames are used:
 
@@ -422,7 +447,7 @@ To check the linearization, the same steering step is applied to the linear mode
 <p align="center">
   <img src="figures/linear_vs_nonlinear_step.png" alt="Linear vs nonlinear model comparison" width="900">
 </p>
-<p align="center"><em>Figure 1.2: Steering step responses (left, middle) and steady-state response vs steering angle (right) of the linear and nonlinear dynamic bicycle models at 3 m/s.</em></p>
+<p align="center"><em>Figure 1.3: Steering step responses (left, middle) and steady-state response vs steering angle (right) of the linear and nonlinear dynamic bicycle models at 3 m/s.</em></p>
 
 | Steering angle $\delta$ | Steady yaw rate, linear | Steady yaw rate, nonlinear | Difference | Lateral acceleration |
 |---|---|---|---|---|
@@ -537,6 +562,8 @@ x = plant.step(x, delta=0.1, ax=0.0, dt=0.001)
 1. R. Rajamani, *Vehicle Dynamics and Control*, 2nd ed. New York: Springer, 2012. Section 2.2 (kinematic model), Chapter 2 (lateral vehicle dynamics), Chapter 3 (steady-state cornering).
 2. F1TENTH Gym simulator, https://github.com/f1tenth/f1tenth_gym
 3. M. Althoff, M. Koschi, and S. Manzinger, "CommonRoad: Composable benchmarks for motion planning on roads," *IEEE Intelligent Vehicles Symposium*, 2017. Vehicle models documentation: https://gitlab.lrz.de/tum-cps/commonroad-vehicle-models
+4. J. Kong, M. Pfeiffer, G. Schildbach, and F. Borrelli, "Kinematic and dynamic vehicle models for autonomous driving control design," *IEEE Intelligent Vehicles Symposium (IV)*, 2015, pp. 1094–1099.
+5. P. Polack, F. Altché, B. d'Andréa-Novel, and A. de La Fortelle, "The kinematic bicycle model: A consistent model for planning feasible trajectories for autonomous vehicles?," *IEEE Intelligent Vehicles Symposium (IV)*, 2017, pp. 812–818.
 
 ---
 

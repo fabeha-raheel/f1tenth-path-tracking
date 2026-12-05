@@ -75,7 +75,7 @@ Pure pursuit [2] is the path-tracking method of the F1TENTH course (Lab 5 [3]). 
 
     This is the formula $\gamma = 2\lvert y\rvert / L^2$ of the F1TENTH lab, with the sign kept so the car steers left for $y_G > 0$. It follows from the circle of radius $R$ centred at $(0, R)$ in the car frame: $x_G^2 + (y_G - R)^2 = R^2$ with $x_G^2 + y_G^2 = L_d^2$ gives $R = L_d^2 / (2 y_G)$.
 
-5. Convert the curvature to a steering angle with the kinematic model ([Section 1.1.3](01_vehicle_modelling.md#113-steering-and-curvature)):
+5. Convert the curvature to a steering angle with the kinematic model ([Section 1.1](01_vehicle_modelling.md#11-kinematic-bicycle-model)):
 
     ```math
     \delta = \operatorname{sat}\big(\arctan(L\,\kappa)\big).
