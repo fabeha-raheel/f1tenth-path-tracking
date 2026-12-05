@@ -29,7 +29,7 @@ The F1TENTH car is a 1/10-scale autonomous race car built on a remote-control ca
 | Logitech F710 joystick | Manual driving and the **deadman switches** |
 | LiPo battery | Power for the motor and the electronics |
 
-> ✏️ Record the exact components of your car here (chassis, Jetson model, VESC version, LiDAR model), together with the measured parameters of [Section 1.3](01_vehicle_modelling.md#13-f1tenth-model-parameters).
+> ✏️ Record the exact components of your car here (chassis, Jetson model, VESC version, LiDAR model), together with the measured parameters of [Section 1.3](01_model_parameters.md).
 
 ---
 
@@ -127,7 +127,7 @@ The VESC driver publishes the IMU twice: `/sensors/imu` (`vesc_msgs/VescImuStamp
 
 *Vehicle parameters* (`config/car.yaml`, used by all controllers)
 
-- [ ] Mass $m$ with battery, and $l_f$, $l_r$ from axle weights ([Section 1.3](01_vehicle_modelling.md#13-f1tenth-model-parameters)).
+- [ ] Mass $m$ with battery, and $l_f$, $l_r$ from axle weights ([Section 1.3](01_model_parameters.md)).
 - [ ] $I_z$, $C_{\alpha f}$, $C_{\alpha r}$ updated if identified (only the LQR uses them).
 
 ---
@@ -205,7 +205,7 @@ At each prompt: **y** starts the next experiment, **r** repeats the previous one
 
 **Space needed.** A circle of radius $R$ is centred $R$ to the **left** of the start position (to the right for `--clockwise` paths) and needs about $(2R + 1)$ m × $(2R + 1)$ m. A figure eight needs about $(4R + 1)$ m × $(2R + 1)$ m. For a straight line, leave 1–2 m after the end for braking.
 
-**Smallest radius.** With $\delta_{\max} = 0.36$ rad, the model's tightest circle has a radius of about 0.89 m ([Section 1.2.7](01_vehicle_modelling.md#127-model-properties)). On our car, the servo range limits the steering further, to +0.313 rad (left) and −0.263 rad (right), and the 1.0 m figure-8's right loop runs at the right-hand limit (Section 5.8, issue 10). Generate other sizes with `python3 paths/generate_path.py circle --radius R`.
+**Smallest radius.** With $\delta_{\max} = 0.36$ rad, the model's tightest circle has a radius of about 0.89 m ([Section 1.3](01_model_parameters.md#minimum-turning-radius)). On our car, the servo range limits the steering further, to +0.313 rad (left) and −0.263 rad (right), and the 1.0 m figure-8's right loop runs at the right-hand limit (Section 5.8, issue 10). Generate other sizes with `python3 paths/generate_path.py circle --radius R`.
 
 ---
 

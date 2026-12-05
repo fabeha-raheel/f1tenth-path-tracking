@@ -4,7 +4,7 @@ The controllers are tested in simulation at two levels before running on the car
 
 | Level | Plant | What it tests | Tools |
 |---|---|---|---|
-| **1. Standalone simulation** | Nonlinear dynamic bicycle model ([Section 1.2.4](01_vehicle_modelling.md#124-nonlinear-equations-of-motion)) | Controller algorithms and tuning, quickly and repeatably | Python scripts in `experiments/` |
+| **1. Standalone simulation** | Nonlinear dynamic bicycle model ([Section 1.2](01_vehicle_modelling.md#12-dynamic-bicycle-model)) | Controller algorithms and tuning, quickly and repeatably | Python scripts in `experiments/` |
 | **2. ROS 2 simulation** | `f1tenth_gym` (via `f1tenth_gym_ros`) | The complete ROS 2 nodes, with the same topics, launch files and run logic as on the car | `tracking_ros` package |
 
 Installation is described in the [README](https://github.com/fabeha-raheel/f1tenth-path-tracking#1-installation).
@@ -29,7 +29,7 @@ Installation is described in the [README](https://github.com/fabeha-raheel/f1ten
 | Speed | Proportional speed controller to the target speed |
 | Initial condition | On the start of the path, offset 0.3 m to the left, at the target speed |
 | Metrics | CG errors $e_1$, $e_2$ ([Section 2.6](02_problem_formulation.md#26-performance-metrics)), after an initial 2 s settling period |
-| Vehicle parameters | f1tenth_gym values ([Section 1.3](01_vehicle_modelling.md#13-f1tenth-model-parameters)) |
+| Vehicle parameters | f1tenth_gym values ([Section 1.3](01_model_parameters.md)) |
 
 The geometric controllers receive the **rear-axle** pose and the LQR receives the CG error state, exactly as in the ROS nodes.
 
@@ -41,7 +41,7 @@ All scripts are run from the repository root; use `--help` for every option.
 |---|---|
 | `experiments/sim_path_tracking.py` | Runs any of LQR, pure pursuit and Stanley on the same path; prints the metrics and saves a comparison figure |
 | `experiments/sim_lqr_nonlinear.py` | LQR only, with the option to switch off the curvature feedforward |
-| `experiments/compare_linear_nonlinear.py` | Linear vs nonlinear model comparison ([Section 1.2.8](01_vehicle_modelling.md#128-validation-linear-vs-nonlinear-model)) |
+| `experiments/compare_linear_nonlinear.py` | Linear vs nonlinear model comparison ([Section 1.2.1](01_vehicle_modelling.md#121-linearization-and-discretization)) |
 | `paths/generate_path.py` | Generates test paths (straight lines, circles, figure eights of any size) |
 
 ```bash

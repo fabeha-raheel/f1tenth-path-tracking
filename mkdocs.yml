@@ -19,7 +19,9 @@ use_directory_urls: false
 
 nav:
   - Home: README.md
-  - 1. Vehicle Modelling: 01_vehicle_modelling.md
+  - 1. Vehicle Modelling:
+      - Vehicle Models: 01_vehicle_modelling.md
+      - Model Parameters: 01_model_parameters.md
   - 2. Problem Formulation: 02_problem_formulation.md
   - 3. Control Approaches: 03_control_approaches.md
   - 4. Simulation: 04_simulation.md

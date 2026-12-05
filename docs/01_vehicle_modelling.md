@@ -18,16 +18,9 @@ The package is plain Python with NumPy and SciPy only. It does not depend on ROS
 - [Overview of the models](#overview-of-the-models)
 - [1.1 Kinematic Bicycle Model](#11-kinematic-bicycle-model)
 - [1.2 Dynamic Bicycle Model](#12-dynamic-bicycle-model)
-  - [1.2.1 Assumptions](#121-assumptions)
-  - [1.2.2 Coordinate Frames, States and Inputs](#122-coordinate-frames-states-and-inputs)
-  - [1.2.3 Tire Slip Angles and Lateral Tire Forces](#123-tire-slip-angles-and-lateral-tire-forces)
-  - [1.2.4 Nonlinear Equations of Motion](#124-nonlinear-equations-of-motion)
-  - [1.2.5 Linearization](#125-linearization)
-  - [1.2.6 Discretization](#126-discretization)
-  - [1.2.7 Model Properties](#127-model-properties)
-  - [1.2.8 Validation: Linear vs Nonlinear Model](#128-validation-linear-vs-nonlinear-model)
-- [1.3 F1TENTH Model Parameters](#13-f1tenth-model-parameters)
-- [1.4 Implementation](#14-implementation)
+  - [1.2.1 Linearization and Discretization](#121-linearization-and-discretization)
+  - [1.2.2 Implementation and Usage](#122-implementation-and-usage)
+- [1.3 F1TENTH Model Parameters](01_model_parameters.md) (separate page)
 - [References](#references)
 
 ### Overview of the models
@@ -157,33 +150,26 @@ The pure pursuit controller (`tracking_core/controllers/pure_pursuit.py`) uses `
 
 ## 1.2 Dynamic Bicycle Model
 
-The dynamic bicycle (single-track) model follows Rajamani [1, Ch. 2]. It captures the lateral and yaw dynamics of the car, including tire slip, which become important as speed and lateral acceleration increase.
+The dynamic bicycle model adds forces to the kinematic model. It describes the lateral and yaw motion of the car, including **tire slip**, which becomes important as the speed and lateral acceleration increase. It follows Rajamani [1, Ch. 2]. This repository uses the model in two forms:
 
-### 1.2.1 Assumptions
+- the **nonlinear model** (`nonlinear_bicycle.py`), which simulates the car, and
+- the **linear model** (`dynamic_bicycle.py`), which is used to design the LQR and LQG controllers ([Section 1.2.1](#121-linearization-and-discretization)).
 
-1. **Planar motion:** the car moves on a flat surface; roll, pitch and vertical dynamics are neglected.
-2. **Single-track (bicycle) representation:** the two front wheels are lumped into one front wheel at the front axle, and the two rear wheels into one rear wheel at the rear axle.
-3. **Front-wheel steering** with steering angle $\delta$; the rear wheels are not steered.
-4. **Linear tire model:** the lateral force of each tire is proportional to its slip angle (valid for small slip angles, well below the friction limit).
+**Modelling assumptions.**
+
+1. **Planar motion:** the car moves on a flat surface. Roll, pitch and vertical motion are neglected.
+2. **Single-track:** the two front wheels are lumped into one front wheel, and the two rear wheels into one rear wheel.
+3. **Front-wheel steering** with steering angle $\delta$. The rear wheels are not steered.
+4. **Linear tires:** the lateral force of each tire is proportional to its slip angle. This holds for small slip angles, below the friction limit.
 5. **Static axle loads:** no load transfer between the axles or between the left and right wheels.
-6. **No aerodynamic drag or rolling resistance;** the drivetrain is represented by a longitudinal acceleration input $a_x$.
-
-The **linear** model additionally assumes:
-
-7. **Constant longitudinal velocity** $v_x$ (the model is linear for a fixed $v_x$ and is re-evaluated when $v_x$ changes).
-8. **Small angles:** small steering angle $\delta$ and small slip angles, so that $\cos\delta \approx 1$, $\sin\delta \approx 0$ and $\arctan(z) \approx z$.
-
-### 1.2.2 Coordinate Frames, States and Inputs
+6. **No aerodynamic drag or rolling resistance.** The motor is represented by a longitudinal acceleration input $a_x$.
 
 <p align="center">
   <img src="figures/dynamic_bicycle_model.svg" alt="Dynamic bicycle model" width="760">
 </p>
 <p align="center"><em>Figure 1.2: Dynamic bicycle model. CG: center of gravity. Angles are exaggerated for clarity.</em></p>
 
-Two frames are used:
-
-- **Global (inertial) frame** $(X, Y)$: fixed to the ground (`odom` or `map` in ROS).
-- **Body frame** attached to the CG: $x$ points forward along the car's longitudinal axis, $y$ points to the left.
+**Notation.** Two frames are used. The **global frame** $(X, Y)$ is fixed to the ground (`odom` or `map` in ROS). The **body frame** is attached to the CG, with $x$ pointing forward and $y$ to the left (ROS REP 103). Angles, the yaw rate and the steering angle are positive counter-clockwise (to the left).
 
 | Symbol | Description | Unit |
 |---|---|---|
@@ -191,68 +177,51 @@ Two frames are used:
 | $\psi$ | Heading (yaw) angle, measured counter-clockwise from the $X$ axis | rad |
 | $v_x, v_y$ | Longitudinal and lateral velocity of the CG, in the body frame | m/s |
 | $r = \dot\psi$ | Yaw rate | rad/s |
-| $\beta = \arctan(v_y / v_x)$ | Vehicle side-slip angle at the CG | rad |
+| $\beta = \arctan(v_y / v_x)$ | Sideslip angle of the CG | rad |
+| $v_f, v_r$ | Velocity of the front / rear wheel | m/s |
+| $\alpha_f, \alpha_r$ | Slip angle of the front / rear tire | rad |
+| $F_{yf}, F_{yr}$ | Lateral force of the front / rear axle | N |
 | $\delta$ | Front steering angle (positive = left) | rad |
-| $a_x$ | Longitudinal acceleration from the drivetrain | m/s² |
+| $a_x$ | Longitudinal acceleration from the motor | m/s² |
 | $l_f, l_r$ | Distance from the CG to the front / rear axle | m |
 | $L = l_f + l_r$ | Wheelbase | m |
-| $m, I_z$ | Mass and yaw moment of inertia about the CG | kg, kg·m² |
+| $m, I_z$ | Mass, and yaw moment of inertia about the CG | kg, kg·m² |
 | $C_{\alpha f}, C_{\alpha r}$ | Cornering stiffness of **one** front / rear tire | N/rad |
 
-**Sign conventions** (ROS REP 103): $x$ forward, $y$ left, $z$ up; angles and yaw rate are positive counter-clockwise; a positive steering angle turns the car to the left.
-
-### 1.2.3 Tire Slip Angles and Lateral Tire Forces
-
-The **slip angle** of a tire is the angle between the direction the wheel is pointing and the direction its contact point is moving. The velocity angles of the front and rear axles are
+**Tire slip angles and lateral forces.** The slip angle of a tire is the angle between the direction the wheel points and the direction it moves (Figure 1.2). For the front and rear tires,
 
 ```math
-\theta_{Vf} = \arctan\left(\frac{v_y + l_f\, r}{v_x}\right), \qquad
-\theta_{Vr} = \arctan\left(\frac{v_y - l_r\, r}{v_x}\right),
+\alpha_f = \delta - \arctan\left(\frac{v_y + l_f r}{v_x}\right), \qquad
+\alpha_r = -\arctan\left(\frac{v_y - l_r r}{v_x}\right).
 ```
 
-and the slip angles are
+With linear tires, each axle (two tires) produces the lateral force
 
 ```math
-\alpha_f = \delta - \theta_{Vf}, \qquad \alpha_r = -\theta_{Vr}.
+F_{yf} = 2 C_{\alpha f} \alpha_f, \qquad F_{yr} = 2 C_{\alpha r} \alpha_r .
 ```
 
-With the linear tire model, the lateral force on each axle (two tires) is
+In the nonlinear model, each force can also be limited to the friction limit $\mu F_z$ of its axle, where $F_z$ is the static axle load.
 
-```math
-F_{yf} = 2\, C_{\alpha f}\, \alpha_f, \qquad F_{yr} = 2\, C_{\alpha r}\, \alpha_r .
-```
-
-The factor 2 accounts for the two tires on each axle, following Rajamani's convention in which $C_{\alpha f}$ and $C_{\alpha r}$ are **per-tire** cornering stiffnesses.
-
-**Friction limit (nonlinear model only).** The linear tire model is only valid well below the friction limit. In the nonlinear simulation model, each axle force can optionally be saturated at the maximum friction force for its static load:
-
-```math
-|F_{yf}| \le \mu\, m g\, \frac{l_r}{L}, \qquad |F_{yr}| \le \mu\, m g\, \frac{l_f}{L}.
-```
-
-### 1.2.4 Nonlinear Equations of Motion
-
-Applying Newton's second law in the body frame (which rotates with yaw rate $r$) and Euler's equation for the yaw motion gives
+**Equations of motion.** Newton's second law in the body frame and Euler's equation for the yaw motion give
 
 ```math
 \begin{aligned}
-m\,(\dot v_x - v_y\, r) &= m\, a_x - F_{yf} \sin\delta \\
-m\,(\dot v_y + v_x\, r) &= F_{yf} \cos\delta + F_{yr} \\
-I_z\, \dot r &= l_f\, F_{yf} \cos\delta - l_r\, F_{yr}
+m (\dot v_x - v_y r) &= m a_x - F_{yf} \sin\delta \\
+m (\dot v_y + v_x r) &= F_{yf} \cos\delta + F_{yr} \\
+I_z \dot r &= l_f F_{yf} \cos\delta - l_r F_{yr}
 \end{aligned}
 ```
 
-The terms $v_y r$ and $v_x r$ are the centripetal terms that appear because the body frame rotates. The global position and heading follow from the kinematics
+The terms $v_y r$ and $v_x r$ appear because the body frame rotates with the car. The position and heading in the global frame follow from
 
 ```math
-\begin{aligned}
-\dot X &= v_x \cos\psi - v_y \sin\psi \\
-\dot Y &= v_x \sin\psi + v_y \cos\psi \\
-\dot\psi &= r
-\end{aligned}
+\dot X = v_x \cos\psi - v_y \sin\psi, \qquad
+\dot Y = v_x \sin\psi + v_y \cos\psi, \qquad
+\dot\psi = r .
 ```
 
-**State-space form.** With the state $\mathbf{x} = [X, Y, \psi, v_x, v_y, r]^\top$ and the input $\mathbf{u} = [\delta, a_x]^\top$, the nonlinear model is
+**State-space representation.** With state $\mathbf{x} = [X, Y, \psi, v_x, v_y, r]^\top$ and input $\mathbf{u} = [\delta, a_x]^\top$, the nonlinear model is
 
 ```math
 \dot{\mathbf{x}} = f(\mathbf{x}, \mathbf{u}) =
@@ -260,86 +229,52 @@ The terms $v_y r$ and $v_x r$ are the centripetal terms that appear because the 
 v_x \cos\psi - v_y \sin\psi \\
 v_x \sin\psi + v_y \cos\psi \\
 r \\
-a_x - \dfrac{F_{yf}\sin\delta}{m} + v_y\, r \\
-\dfrac{F_{yf}\cos\delta + F_{yr}}{m} - v_x\, r \\
-\dfrac{l_f\, F_{yf}\cos\delta - l_r\, F_{yr}}{I_z}
+a_x - \dfrac{F_{yf}\sin\delta}{m} + v_y r \\
+\dfrac{F_{yf}\cos\delta + F_{yr}}{m} - v_x r \\
+\dfrac{l_f F_{yf}\cos\delta - l_r F_{yr}}{I_z}
 \end{bmatrix},
 ```
 
-with $F_{yf}$ and $F_{yr}$ from Section 1.2.3.
+where $F_{yf}$ and $F_{yr}$ depend on the state and the steering angle through the slip angles above. The slip angles divide by $v_x$, so the model is not valid near standstill.
 
-**How the nonlinear model is implemented** (`NonlinearDynamicBicycle`):
+### 1.2.1 Linearization and Discretization
 
-- `derivatives(state, delta, ax)` evaluates $f(\mathbf{x}, \mathbf{u})$ exactly as above.
-- `step(state, delta, ax, dt)` integrates the model over one time step with the classical 4th-order Runge–Kutta method, holding the inputs constant during the step. The simulations use a step of 1 ms, while the controller runs at 50 Hz.
-- The steering input can be limited to $\pm\delta_{\max}$, and the tire forces can be saturated with the friction coefficient $\mu$.
-- In the slip-angle formulas, $v_x$ is bounded below by 0.1 m/s to avoid dividing by zero; the model is not meant for standstill.
+The LQR and LQG controllers need a **linear, discrete-time** model. It is obtained from the nonlinear model in two steps.
 
-### 1.2.5 Linearization
+**Step 1: Linearization.** Two further assumptions are made [1, Sec. 2.3]:
 
-For controller design, the model is linearized following Rajamani [1, Sec. 2.3]. The longitudinal speed is treated as a constant parameter $v_x$, and the small-angle assumptions (8) are applied:
+- **Constant longitudinal speed** $v_x$. The speed becomes a parameter of the model, and the model is recomputed when the speed changes.
+- **Small angles:** $\cos\delta \approx 1$, $\sin\delta \approx 0$ and $\arctan z \approx z$.
+
+The tire forces then become linear in the states and the input,
 
 ```math
-\cos\delta \approx 1, \qquad \sin\delta \approx 0, \qquad
-\theta_{Vf} \approx \frac{v_y + l_f\, r}{v_x}, \qquad
-\theta_{Vr} \approx \frac{v_y - l_r\, r}{v_x}.
+F_{yf} = 2C_{\alpha f}\left(\delta - \frac{v_y + l_f r}{v_x}\right), \qquad
+F_{yr} = -2C_{\alpha r} \frac{v_y - l_r r}{v_x},
 ```
 
-The tire forces then become linear in the states and the input:
+and the longitudinal equation decouples from the lateral and yaw equations. With the state $\mathbf{x} = [y, \dot y, \psi, \dot\psi]^\top$ and the input $u = \delta$, where $y$ is the lateral position and $\dot y = v_y$, $\dot\psi = r$, the lateral and yaw equations become the linear state-space model
 
 ```math
-F_{yf} = 2C_{\alpha f}\left(\delta - \frac{v_y + l_f\, r}{v_x}\right), \qquad
-F_{yr} = -2C_{\alpha r}\,\frac{v_y - l_r\, r}{v_x}.
-```
-
-Substituting these into the lateral and yaw equations of Section 1.2.4 gives
-
-```math
-\begin{aligned}
-\dot v_y &= -\frac{2C_{\alpha f} + 2C_{\alpha r}}{m\, v_x}\, v_y
-+ \left(-v_x - \frac{2C_{\alpha f} l_f - 2C_{\alpha r} l_r}{m\, v_x}\right) r
-+ \frac{2C_{\alpha f}}{m}\,\delta \\
-\dot r &= -\frac{2C_{\alpha f} l_f - 2C_{\alpha r} l_r}{I_z\, v_x}\, v_y
-- \frac{2C_{\alpha f} l_f^2 + 2C_{\alpha r} l_r^2}{I_z\, v_x}\, r
-+ \frac{2C_{\alpha f}\, l_f}{I_z}\,\delta
-\end{aligned}
-```
-
-The longitudinal equation decouples: to first order, $F_{yf}\sin\delta$ and $v_y r$ are products of small quantities, so $v_x$ is unaffected by the lateral motion and can be treated as a constant parameter.
-
-**Linear state-space model.** Following Rajamani, the state is $\mathbf{x} = [y, \dot y, \psi, \dot\psi]^\top$, where $\dot y = v_y$ is the lateral velocity and $\dot\psi = r$ the yaw rate. Here $y$ is the lateral position in a frame aligned with the car's initial heading, which is only meaningful while $\psi$ stays small. The input is the steering angle $u = \delta$:
-
-```math
-\dot{\mathbf{x}} = A\,\mathbf{x} + B\,\delta ,
+\dot{\mathbf{x}} = A \mathbf{x} + B \delta ,
 ```
 
 ```math
 A =
 \begin{bmatrix}
 0 & 1 & 0 & 0 \\
-0 & -\dfrac{2C_{\alpha f} + 2C_{\alpha r}}{m\, v_x} & 0 & -v_x - \dfrac{2C_{\alpha f} l_f - 2C_{\alpha r} l_r}{m\, v_x} \\
+0 & -\dfrac{2C_{\alpha f} + 2C_{\alpha r}}{m v_x} & 0 & -v_x - \dfrac{2C_{\alpha f} l_f - 2C_{\alpha r} l_r}{m v_x} \\
 0 & 0 & 0 & 1 \\
-0 & -\dfrac{2C_{\alpha f} l_f - 2C_{\alpha r} l_r}{I_z\, v_x} & 0 & -\dfrac{2C_{\alpha f} l_f^2 + 2C_{\alpha r} l_r^2}{I_z\, v_x}
-\end{bmatrix}
-```
-
-```math
+0 & -\dfrac{2C_{\alpha f} l_f - 2C_{\alpha r} l_r}{I_z v_x} & 0 & -\dfrac{2C_{\alpha f} l_f^2 + 2C_{\alpha r} l_r^2}{I_z v_x}
+\end{bmatrix},
+\qquad
 B =
 \begin{bmatrix}
-0 \\ \dfrac{2C_{\alpha f}}{m} \\ 0 \\ \dfrac{2C_{\alpha f}\, l_f}{I_z}
+0 \\ \dfrac{2C_{\alpha f}}{m} \\ 0 \\ \dfrac{2C_{\alpha f} l_f}{I_z}
 \end{bmatrix}.
 ```
 
-**Relation to Jacobian linearization.** The same matrices are obtained by Jacobian linearization of the nonlinear model about the straight-driving equilibrium $v_y = r = \delta = 0$ at constant speed $v_x$:
-
-```math
-A_{\text{lat}} = \left.\frac{\partial f_{\text{lat}}}{\partial (v_y, r)}\right|_{\text{eq}}, \qquad
-B_{\text{lat}} = \left.\frac{\partial f_{\text{lat}}}{\partial \delta}\right|_{\text{eq}},
-```
-
-where $f_{\text{lat}}$ are the $\dot v_y$ and $\dot r$ rows of $f$. The model is therefore exact to first order around straight driving, and its accuracy decreases with larger steering angles and lateral accelerations (Section 1.2.8).
-
-**Example** (F1TENTH parameters, $v_x = 2$ m/s):
+These are the same matrices as a Jacobian linearization of $f(\mathbf{x}, \mathbf{u})$ about straight driving ($v_y = r = \delta = 0$) at constant $v_x$. For example, with the F1TENTH parameters ([Section 1.3](01_model_parameters.md)) at $v_x = 2$ m/s:
 
 ```math
 A =
@@ -348,40 +283,42 @@ A =
 0 & -26.10 & 0 & -1.69 \\
 0 & 0 & 0 & 1 \\
 0 & 24.85 & 0 & -56.70
-\end{bmatrix}
-```
-
-```math
+\end{bmatrix},
+\qquad
 B =
 \begin{bmatrix}
 0 \\ 25.21 \\ 0 \\ 317.62
 \end{bmatrix}.
 ```
 
-> **Path-tracking error model.** For path tracking, the same equations are rewritten in terms of the lateral and heading errors with respect to the reference path (Rajamani [1, Sec. 2.5]). That model, used by the controllers, is derived in [Section 2](02_problem_formulation.md).
+> **For path tracking**, the controllers use the same model written in terms of the lateral and heading errors to the reference path [1, Sec. 2.5]. That **error model** is derived in [Section 2](02_problem_formulation.md); it has the same structure and is discretized in the same way.
 
-### 1.2.6 Discretization
+**Open-loop behaviour.** $A$ has two eigenvalues at zero (the integrators $y$ and $\psi$) and two stable eigenvalues of the lateral and yaw motion:
 
-The controllers run in discrete time with sample time $T_s$ (default $T_s = 0.02$ s, i.e. 50 Hz). The continuous model is discretized **exactly** under a zero-order hold (the input is held constant between samples):
+| $v_x$ [m/s] | 0.5 | 1.0 | 1.5 | 2.0 | 3.0 |
+|---|---|---|---|---|---|
+| Eigenvalues [1/s] | −104, −227 | −53, −113 | −36, −75 | −28, −55 | −20, −35 |
+
+The lateral and yaw motion is fast (time constants of about 4–50 ms) and stable, but the integrators make the open-loop system only marginally stable: a lateral or heading offset is never corrected without feedback. The eigenvalues grow as $1/v_x$, so the model becomes very fast at low speed and is undefined at $v_x = 0$. For this reason the controllers compute their gains with a minimum speed (`min_speed`, 0.5 m/s).
+
+**Step 2: Discretization.** The controllers run at a fixed sample time $T_s$ (0.02 s, i.e. 50 Hz) and hold the steering command constant between samples. Under this **zero-order hold**, the exact discrete-time model is
 
 ```math
-\mathbf{x}_{k+1} = A_d\, \mathbf{x}_k + B_d\, \delta_k, \qquad
+\mathbf{x}_{k+1} = A_d \mathbf{x}_k + B_d \delta_k, \qquad
 A_d = e^{A T_s}, \qquad
-B_d = \int_0^{T_s} e^{A s}\, ds \; B .
+B_d = \int_0^{T_s} e^{A s} ds \, B .
 ```
 
-Both matrices are computed with a single matrix exponential of an augmented matrix:
+Both matrices are computed with one matrix exponential:
 
 ```math
-\exp\!\left(
+\exp\left(
 \begin{bmatrix} A & B \\ 0 & 0 \end{bmatrix} T_s
 \right) =
 \begin{bmatrix} A_d & B_d \\ 0 & I \end{bmatrix}.
 ```
 
-This is implemented in `DynamicBicycleModel.discretize(A, B, dt)` and gives the same result as SciPy's `cont2discrete(..., method="zoh")`. Because the model depends on $v_x$, the discrete matrices are recomputed at the current speed at every controller step (gain scheduling).
-
-**Example** ($v_x = 2$ m/s, $T_s = 0.02$ s):
+For $v_x = 2$ m/s and $T_s = 0.02$ s:
 
 ```math
 A_d =
@@ -390,170 +327,85 @@ A_d =
 0 & 0.5892 & 0 & -0.0149 \\
 0 & 0.0029 & 1 & 0.0119 \\
 0 & 0.2199 & 0 & 0.3184
-\end{bmatrix}
-```
-
-```math
+\end{bmatrix},
+\qquad
 B_d =
 \begin{bmatrix}
 0.0038 \\ 0.3286 \\ 0.0455 \\ 3.8644
 \end{bmatrix}.
 ```
 
-Exact discretization matters here: the fastest lateral mode has a time constant of a few milliseconds at low speed (Section 1.2.7), so a simple forward-Euler approximation $A_d \approx I + A T_s$ would be inaccurate, and even unstable, at $T_s = 0.02$ s.
+Use the exact discretization, not the forward-Euler approximation $A_d \approx I + A T_s$. Because the model is fast at low speed, forward Euler is inaccurate at $T_s = 0.02$ s and even becomes unstable below about 1.1 m/s (at 1 m/s, $I + A T_s$ has an eigenvalue of −1.26, outside the unit circle). Because the model depends on $v_x$, the controllers recompute $A_d$ and $B_d$ at the measured speed (gain scheduling).
 
-### 1.2.7 Model Properties
-
-**Open-loop eigenvalues.** The matrix $A$ has two eigenvalues at zero (the integrators $y$ and $\psi$) and two eigenvalues of the lateral/yaw subsystem $(v_y, r)$:
-
-| $v_x$ [m/s] | Lateral/yaw eigenvalues [1/s] | Character |
-|---|---|---|
-| 0.5 | −103.8, −227.4 | Real, very fast |
-| 1.0 | −52.5, −113.1 | Real |
-| 2.0 | −27.5, −55.3 | Real |
-| 3.0 | −20.0, −35.2 | Real |
-| 5.0 | −16.6 ± 3.3j | Complex, well damped |
-| 7.0 | −11.8 ± 5.5j | Complex, less damped |
-
-Observations:
-
-- The lateral/yaw dynamics are **stable** at all speeds, but the open-loop system is only **marginally stable** because of the two integrators: without feedback, a lateral or heading offset is never corrected.
-- The eigenvalues scale roughly with $1/v_x$. At low speed the model becomes very fast (stiff), and as $v_x \to 0$ the model is undefined. The controller therefore uses a minimum speed (`min_speed`, default 0.5 m/s) when computing its gain.
-- Above about 4 m/s the lateral/yaw mode becomes oscillatory, and its damping decreases as the speed increases.
-
-**Steady-state cornering and understeer.** For steady cornering on a circle of radius $R$ with lateral acceleration $a_y = v_x^2/R$, the model gives the required steering angle [1, Ch. 3]
-
-```math
-\delta_{ss} = \frac{L}{R} + K_v\, a_y, \qquad
-K_v = \frac{m\, l_r}{2C_{\alpha f}\, L} - \frac{m\, l_f}{2C_{\alpha r}\, L}.
-```
-
-With the F1TENTH parameters, $K_v = 0.0028$ rad/(m/s²) > 0, so the car is slightly **understeering**: it needs a little more steering than the purely geometric (kinematic) value $L/R$ as the lateral acceleration grows. The characteristic speed, at which the required steering is twice the geometric value, is $v_{ch} = \sqrt{L/K_v} \approx 10.9$ m/s. That is far above the test speeds, so at 1–3 m/s the car behaves almost kinematically. For example, on a 1.5 m circle at 1 m/s, $\delta_{ss} = 0.220 + 0.002 = 0.222$ rad.
-
-**Minimum turning radius.** The steering limit $\delta_{\max}$ limits the tightest circle the car can follow. At low speed, the radius of the circle traced by the CG is approximately
-
-```math
-R_{\min} \approx \sqrt{\left(\frac{L}{\tan\delta_{\max}}\right)^2 + l_r^2},
-```
-
-which gives 0.89 m for $\delta_{\max} = 0.36$ rad (car configuration) and 0.76 m for $\delta_{\max} = 0.4189$ rad (simulator limit).
-
-**Range of validity.** The linear model is accurate for small steering angles and lateral accelerations well below the friction limit $\mu g \approx 10.3$ m/s², and for speeds above about 0.5 m/s.
-
-### 1.2.8 Validation: Linear vs Nonlinear Model
-
-To check the linearization, the same steering step is applied to the linear model and to the nonlinear model at a constant $v_x = 3$ m/s. In the nonlinear model, $v_x$ is held constant by cancelling its longitudinal dynamics. The script is `experiments/compare_linear_nonlinear.py`.
+**Accuracy of the linear model.** The script `experiments/compare_linear_nonlinear.py` applies the same steering steps to the linear and nonlinear models at a constant 3 m/s:
 
 <p align="center">
   <img src="figures/linear_vs_nonlinear_step.png" alt="Linear vs nonlinear model comparison" width="900">
 </p>
 <p align="center"><em>Figure 1.3: Steering step responses (left, middle) and steady-state response vs steering angle (right) of the linear and nonlinear dynamic bicycle models at 3 m/s.</em></p>
 
-| Steering angle $\delta$ | Steady yaw rate, linear | Steady yaw rate, nonlinear | Difference | Lateral acceleration |
-|---|---|---|---|---|
-| 0.05 rad (3°) | 0.422 rad/s | 0.422 rad/s | 0.0 % | 1.3 m/s² |
-| 0.10 rad (6°) | 0.844 rad/s | 0.843 rad/s | 0.2 % | 2.5 m/s² |
-| 0.20 rad (11°) | 1.689 rad/s | 1.675 rad/s | 0.8 % | 5.0 m/s² |
-| 0.30 rad (17°) | 2.533 rad/s | 2.487 rad/s | 1.9 % | 7.5 m/s² |
-| 0.36 rad (21°) | 3.040 rad/s | 2.958 rad/s | 2.8 % | 8.9 m/s² |
+| Steering angle $\delta$ | Steady yaw rate, linear | Steady yaw rate, nonlinear | Difference |
+|---|---|---|---|
+| 0.05 rad (3°) | 0.422 rad/s | 0.422 rad/s | 0.0 % |
+| 0.20 rad (11°) | 1.689 rad/s | 1.675 rad/s | 0.8 % |
+| 0.36 rad (21°) | 3.040 rad/s | 2.958 rad/s | 2.8 % |
 
-- For small steering angles, the two models are practically identical, both in the transient and in steady state.
-- For larger steering angles, the linear model slightly overestimates the yaw rate and lateral velocity, because the small-angle approximations ($\cos\delta \approx 1$, $\arctan z \approx z$) overestimate the effective front tire force. Even at the car's steering limit (0.36 rad), the yaw-rate error is below 3 %.
-- Near $\delta \approx 0.37$ rad, the front tire force of the nonlinear model reaches its friction limit $\mu F_{zf}$ (kink in the right-hand plots). The linear model cannot capture this saturation; it is the main effect to keep in mind at higher speeds and tighter paths.
-
-To reproduce the figure:
+The two models agree closely for small steering angles. At larger angles, the linear model slightly overestimates the yaw rate, but the error stays below 3 % up to the steering limit. The linear model cannot represent the **friction limit**: near $\delta \approx 0.37$ rad at 3 m/s, the front tire force of the nonlinear model saturates (the kink in the right-hand plots). Keep this in mind at higher speeds and on tighter paths. To reproduce the figure:
 
 ```bash
 python3 experiments/compare_linear_nonlinear.py --speed 3.0 --steps 0.05 0.3 --out docs/figures/linear_vs_nonlinear_step.png
 ```
 
----
+### 1.2.2 Implementation and Usage
 
-## 1.3 F1TENTH Model Parameters
+Both forms of the model share the parameter class `DynamicBicycleParams`.
 
-The parameters are those of the vehicle model in the `f1tenth_gym` simulator [2], which describes a 1/10-scale F1TENTH car. The same values are used for the real car until they are identified on the hardware.
-
-**Parameters used** (`DynamicBicycleParams.f1tenth_gym_defaults()`; also in `config/sim.yaml` and `config/car.yaml`):
-
-| Parameter | Symbol | Value | Unit | Source |
-|---|---|---|---|---|
-| Mass | $m$ | 3.74 | kg | f1tenth_gym |
-| Yaw moment of inertia | $I_z$ | 0.04712 | kg·m² | f1tenth_gym |
-| CG to front axle | $l_f$ | 0.15875 | m | f1tenth_gym |
-| CG to rear axle | $l_r$ | 0.17145 | m | f1tenth_gym |
-| Wheelbase | $L$ | 0.3302 | m | $l_f + l_r$ |
-| Friction coefficient | $\mu$ | 1.0489 | – | f1tenth_gym |
-| Normalized front cornering stiffness | $C_{Sf}$ | 4.718 | 1/rad | f1tenth_gym |
-| Normalized rear cornering stiffness | $C_{Sr}$ | 5.4562 | 1/rad | f1tenth_gym |
-| Front cornering stiffness (per tire) | $C_{\alpha f}$ | 47.14 | N/rad | derived (below) |
-| Rear cornering stiffness (per tire) | $C_{\alpha r}$ | 50.47 | N/rad | derived (below) |
-| Steering limit | $\delta_{\max}$ | 0.4189 (sim), 0.36 (car) | rad | f1tenth_gym / car config |
-| Gravity | $g$ | 9.81 | m/s² | – |
-
-**Derived quantities:**
-
-| Quantity | Expression | Value |
+| Name | File | Description |
 |---|---|---|
-| Static front axle load | $F_{zf} = m g l_r / L$ | 19.05 N |
-| Static rear axle load | $F_{zr} = m g l_f / L$ | 17.64 N |
-| Front axle cornering stiffness | $2C_{\alpha f}$ | 94.27 N/rad |
-| Rear axle cornering stiffness | $2C_{\alpha r}$ | 100.95 N/rad |
-| Max. front / rear lateral force | $\mu F_{zf}$, $\mu F_{zr}$ | 19.98 N, 18.50 N |
-| Understeer gradient | $K_v$ | 0.0028 rad/(m/s²) |
-| Characteristic speed | $\sqrt{L/K_v}$ | 10.9 m/s |
-| Max. lateral acceleration | $\mu g$ | 10.3 m/s² |
+| `DynamicBicycleParams(m, iz, lf, lr, c_af, c_ar)` | `dynamic_bicycle.py` | Vehicle parameters $m$, $I_z$, $l_f$, $l_r$, $C_{\alpha f}$, $C_{\alpha r}$ (SI units, per-tire stiffness). `f1tenth_gym_defaults()` returns the values of [Section 1.3](01_model_parameters.md). |
+| `NonlinearDynamicBicycle(params, mu=None, max_steer=None)` | `nonlinear_bicycle.py` | Nonlinear model. `mu` enables the friction limit of the tire forces; `max_steer` clips the steering input. |
+| `.derivatives(state, delta, ax)` | `nonlinear_bicycle.py` | Returns $\dot{\mathbf{x}} = f(\mathbf{x}, \mathbf{u})$ for the state $[X, Y, \psi, v_x, v_y, r]$. |
+| `.step(state, delta, ax, dt)` | `nonlinear_bicycle.py` | Integrates one time step with 4th-order Runge–Kutta, inputs held constant. The simulations use `dt = 0.001` s. |
+| `DynamicBicycleModel(params)` | `dynamic_bicycle.py` | Linear model. |
+| `.vehicle_frame_matrices(vx)` | `dynamic_bicycle.py` | Returns $(A, B)$ of Step 1 for the state $[y, \dot y, \psi, \dot\psi]$. |
+| `.error_matrices(vx)` | `dynamic_bicycle.py` | Returns $(A, B_1, B_2)$ of the path-tracking error model ([Section 2](02_problem_formulation.md)), used by the LQR and LQG. |
+| `DynamicBicycleModel.discretize(A, B, dt)` | `dynamic_bicycle.py` | Zero-order-hold discretization of Step 2. Returns $(A_d, B_d)$. `B` may have several columns. |
 
-**Conversion of the cornering stiffness.** `f1tenth_gym` uses the single-track model of the CommonRoad vehicle models [3], in which the cornering stiffness is normalized by the axle load: the lateral force of the front axle is $F_{yf} = \mu C_{Sf} F_{zf} \alpha_f$. Matching this to Rajamani's $F_{yf} = 2C_{\alpha f} \alpha_f$ gives the per-tire stiffnesses
+**Example 1: simulate the car.** Drive at 2 m/s with a constant steering angle of 0.1 rad for 2 s:
 
-```math
-C_{\alpha f} = \frac{\mu\, C_{Sf}\, m g\, l_r}{2L}, \qquad
-C_{\alpha r} = \frac{\mu\, C_{Sr}\, m g\, l_f}{2L}.
+```python
+import numpy as np
+from tracking_core.models.dynamic_bicycle import DynamicBicycleParams
+from tracking_core.models.nonlinear_bicycle import NonlinearDynamicBicycle
+
+params = DynamicBicycleParams.f1tenth_gym_defaults()
+car = NonlinearDynamicBicycle(params, mu=1.0489, max_steer=0.4189)
+
+x = np.array([0.0, 0.0, 0.0, 2.0, 0.0, 0.0])   # [X, Y, psi, vx, vy, r]
+dt = 0.001
+for _ in range(2000):                           # 2000 steps of 1 ms = 2 s
+    x = car.step(x, delta=0.1, ax=0.0, dt=dt)
+print("yaw rate:", x[5], "rad/s")
 ```
 
-**Parameters for the real car.** The values above describe the simulated car. For the real car they should be identified and updated in `config/car.yaml` (used by all controllers):
-
-| Parameter | Suggested method |
-|---|---|
-| $m$ | Weigh the car with the battery installed. |
-| $l_f, l_r$ | Weigh each axle (two scales): $l_r = L F_{zf} / (m g)$, $l_f = L - l_r$. |
-| $L$ | Measure between the axle centres. |
-| $\delta_{\max}$ | Drive a slow full-lock circle and measure its diameter $D$: $\delta_{\max} = \arctan\big(L / (D/2)\big)$. |
-| $I_z$ | Bifilar (two-wire) pendulum test, or estimate from the mass distribution. |
-| $C_{\alpha f}, C_{\alpha r}$ | Steady-state cornering tests (measured yaw rate vs steering at several speeds), or system identification from logged data. |
-
----
-
-## 1.4 Implementation
-
-| Item | File | Class / function |
-|---|---|---|
-| Kinematic model | `tracking_core/models/kinematic_bicycle.py` | `KinematicBicycleModel`, `steering_from_curvature()` |
-| Parameters | `tracking_core/models/dynamic_bicycle.py` | `DynamicBicycleParams`, `f1tenth_gym_defaults()` |
-| Linear model (vehicle frame) | `tracking_core/models/dynamic_bicycle.py` | `DynamicBicycleModel.vehicle_frame_matrices(vx)` |
-| Linear path-error model ([Section 2](02_problem_formulation.md)) | `tracking_core/models/dynamic_bicycle.py` | `DynamicBicycleModel.error_matrices(vx)` |
-| Zero-order-hold discretization | `tracking_core/models/dynamic_bicycle.py` | `DynamicBicycleModel.discretize(A, B, dt)` |
-| Nonlinear model | `tracking_core/models/nonlinear_bicycle.py` | `NonlinearDynamicBicycle.derivatives()`, `.step()` (RK4) |
-| Linear vs nonlinear comparison | `experiments/compare_linear_nonlinear.py` | – |
-
-Example usage:
+**Example 2: linear model for controller design.** Linearize at 2 m/s, check the eigenvalues and discretize at 50 Hz:
 
 ```python
 import numpy as np
 from tracking_core.models.dynamic_bicycle import DynamicBicycleModel, DynamicBicycleParams
-from tracking_core.models.nonlinear_bicycle import NonlinearDynamicBicycle
 
-params = DynamicBicycleParams.f1tenth_gym_defaults()
-
-# Linear model at 2 m/s, discretized at 50 Hz
-model = DynamicBicycleModel(params)
+model = DynamicBicycleModel(DynamicBicycleParams.f1tenth_gym_defaults())
 A, B = model.vehicle_frame_matrices(vx=2.0)
+print(np.linalg.eigvals(A))                     # 0, 0, -27.5, -55.3
+
 Ad, Bd = model.discretize(A, B, dt=0.02)
 
-# Nonlinear model: one 1 ms step with 0.1 rad steering and no acceleration
-plant = NonlinearDynamicBicycle(params, mu=1.0489, max_steer=0.4189)
-x = np.array([0.0, 0.0, 0.0, 2.0, 0.0, 0.0])   # [X, Y, psi, vx, vy, r]
-x = plant.step(x, delta=0.1, ax=0.0, dt=0.001)
+# Path-tracking error model used by the LQR / LQG (Section 2)
+A_e, B1, B2 = model.error_matrices(vx=2.0)
+Ad_e, Bd_e = model.discretize(A_e, np.hstack([B1, B2]), dt=0.02)
 ```
+
+**Using your own car.** Create the parameters directly, for example `DynamicBicycleParams(m=3.9, iz=0.05, lf=0.16, lr=0.17, c_af=45.0, c_ar=50.0)`. In the ROS 2 nodes, the same parameters are set in `ros2_ws/src/tracking_ros/config/car.yaml` (real car) and `sim.yaml` (simulation). [Section 1.3](01_model_parameters.md) explains how to measure them.
 
 ---
 
@@ -567,4 +419,4 @@ x = plant.step(x, delta=0.1, ax=0.0, dt=0.001)
 
 ---
 
-**Next:** [2. Path Tracking Problem Formulation](02_problem_formulation.md)
+**Next:** [1.3 F1TENTH Model Parameters](01_model_parameters.md)

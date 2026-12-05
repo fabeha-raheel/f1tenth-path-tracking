@@ -207,7 +207,7 @@ With this term:
 
 - the steady-state **lateral error is zero**;
 - the steady-state **heading error** is $e_{2,ss} = -\beta_{ss}$ ([Section 2.5](02_problem_formulation.md#25-properties-of-the-error-model)), independent of $K$;
-- the **total** steady steering, $\delta_{ss} = \delta_{ff} - k_3 e_{2,ss} = L\kappa + K_v a_y$, equals the steering needed for steady cornering ([Section 1.2.7](01_vehicle_modelling.md#127-model-properties)). Part of it comes from the feedback through $k_3 e_{2,ss}$.
+- the **total** steady steering, $\delta_{ss} = \delta_{ff} - k_3 e_{2,ss} = L\kappa + K_v a_y$, equals the steering needed for steady cornering ([Section 1.3](01_model_parameters.md#steady-state-cornering-and-understeer)). Part of it comes from the feedback through $k_3 e_{2,ss}$.
 
 Example ($R = 1.5$ m, $v_x = 1$ m/s, default weights): $\delta_{ff} = 0.092$ rad, $-k_3 e_{2,ss} = 0.130$ rad, total $\delta_{ss} = 0.222$ rad.
 
@@ -219,7 +219,7 @@ The zero-order-hold discretization preserves the equilibria of the continuous mo
 
 - **Gain scheduling.** $A_d$ and $B_{1d}$ depend on $v_x$, so $K$ is recomputed from the DARE at the measured speed at every step. A full controller step (discretization, DARE and feedforward) takes about 0.6 ms on a desktop CPU, so even if it runs several times slower on the car's onboard computer it fits easily in the 20 ms control period.
 - **Low speed.** The model is singular as $v_x \to 0$. Below `min_speed` (default 0.5 m/s), the gain and feedforward are computed at `min_speed`. This also covers starting from standstill.
-- **Steering limit.** The command is clipped to $\pm\delta_{\max}$ (0.4189 rad in the simulator, 0.36 rad on the car). The LQR does not account for the limit; on paths that need more steering than available, the car cannot follow the path (see the minimum turning radius in [Section 1.2.7](01_vehicle_modelling.md#127-model-properties)). The controller has no integrator, so clipping causes no wind-up.
+- **Steering limit.** The command is clipped to $\pm\delta_{\max}$ (0.4189 rad in the simulator, 0.36 rad on the car). The LQR does not account for the limit; on paths that need more steering than available, the car cannot follow the path (see the minimum turning radius in [Section 1.3](01_model_parameters.md#minimum-turning-radius)). The controller has no integrator, so clipping causes no wind-up.
 
 ### 3.3.5 Tuning and Closed-Loop Properties
 
@@ -282,13 +282,13 @@ At each control step (50 Hz):
 | `control_rate` | $1/T_s$ [Hz] | `50.0` |
 | `min_speed` | Minimum speed for the gain computation [m/s] | `0.5` |
 | `max_steer` | $\delta_{\max}$ [rad] | `0.4189` (sim), `0.36` (car) |
-| `m`, `iz`, `lf`, `lr`, `c_af`, `c_ar` | Model parameters ([Section 1.3](01_vehicle_modelling.md#13-f1tenth-model-parameters)) | f1tenth_gym values |
+| `m`, `iz`, `lf`, `lr`, `c_af`, `c_ar` | Model parameters ([Section 1.3](01_model_parameters.md)) | f1tenth_gym values |
 
 ### 3.3.7 Limitations
 
 - **Full-state feedback:** the LQR needs all four error states. On the car, $v_y$ is not measured, so $\dot e_1$ is approximate, and the odometry yaw rate is computed from the steering command rather than measured. → addressed by the **LQG** (Section 3.4).
 - **Model-based:** the gain and the feedforward depend on $m$, $I_z$, $l_f$, $l_r$, $C_{\alpha f}$ and $C_{\alpha r}$. Parameter errors leave a residual lateral error on curves.
-- **Linear model:** the design is valid near straight driving with small slip angles ([Section 1.2.8](01_vehicle_modelling.md#128-validation-linear-vs-nonlinear-model)); accuracy decreases at large steering angles and near the friction limit.
+- **Linear model:** the design is valid near straight driving with small slip angles ([Section 1.2.1](01_vehicle_modelling.md#121-linearization-and-discretization)); accuracy decreases at large steering angles and near the friction limit.
 - **No constraint handling:** the steering limit is enforced only by clipping, and the controller does not plan ahead for upcoming curvature changes.
 - **Nonlinear effects** such as tire saturation are not modelled in the design; this limits the usable speed on tight paths ([Section 5.6](05_hardware.md#56-test-procedure)).
 
