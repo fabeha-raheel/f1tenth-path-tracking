@@ -34,7 +34,7 @@ Usage (car drivers running in another terminal, ROS 2 and the workspace sourced)
     python3 experiments/run_pure_pursuit_tests.py --paths figure8        # only the figure-8 tests
     python3 experiments/run_pure_pursuit_tests.py --only KBM_PurePursuit_Circle_Vx_2.0mps --redo
 
-Any option of run_campaign.py can be added (e.g. --note, --laps). The pure pursuit
+Other options can be added (see --help; e.g. --note, --laps). The pure pursuit
 gains are in ros2_ws/src/tracking_ros/config/pure_pursuit.yaml.
 """
 
@@ -44,7 +44,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from run_campaign import main, parse_args  # noqa: E402
+from campaign import main, parse_args  # noqa: E402
 
 INTRO = """
 PURE PURSUIT BASELINE TESTS (1.0 m circle and figure-8, 2 laps per experiment)

@@ -1,7 +1,7 @@
 """Generate comparison tables (CSV) and figures (PNG) from experiment results.
 
 Give it one or more folders that contain experiment runs (for example a whole
-campaign folder from experiments/run_campaign.py, or several of them). It finds
+campaign folder from the experiments/run_*_tests.py scripts, or several of them). It finds
 every run (``*_metrics.json`` + ``*_data.csv``), recomputes the metrics from the
 logged data with the same code as the ROS nodes, and writes:
 

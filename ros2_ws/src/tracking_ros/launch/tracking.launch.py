@@ -16,7 +16,7 @@ Usage:
     ros2 launch tracking_ros tracking.launch.py controller:=lqr platform:=car laps:=2 \
         description:="bench test, wheels off ground"
 
-    # Experiment-style run (as used by experiments/run_campaign.py)
+    # Experiment-style run (as used by the experiments/run_*_tests.py scripts)
     ros2 launch tracking_ros tracking.launch.py controller:=lqg platform:=car \
         path_file:=$HOME/f1tenth-path-tracking/paths/circle_r1.0m.csv path_relative:=true laps:=2 \
         target_speed:=1.0 results_dir:=$HOME/f1tenth-path-tracking/results/campaign/DBM_LQG/Circle \

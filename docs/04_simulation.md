@@ -45,8 +45,8 @@ All scripts are run from the repository root; use `--help` for every option.
 | `paths/generate_path.py` | Generates test paths (straight lines, circles, figure eights of any size) |
 
 ```bash
-# All three controllers on a figure eight at 1 m/s (Figure 3.2)
-python3 experiments/sim_path_tracking.py --out docs/figures/controller_comparison_figure8.png
+# LQR and pure pursuit on a figure eight at 1 m/s
+python3 experiments/sim_path_tracking.py --controllers lqr pure_pursuit
 
 # One of the hardware test paths, at the test speed
 python3 experiments/sim_path_tracking.py --path-file paths/circle_r1.0m.csv --speed 1.0

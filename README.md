@@ -1,6 +1,6 @@
 # F1TENTH Path Tracking Control
 
-Path tracking control for the F1TENTH autonomous racing platform: LQR and LQG on the dynamic bicycle model, with pure pursuit and Stanley (kinematic model) as baselines, tested in simulation and on hardware.
+Path tracking control for the F1TENTH autonomous racing platform: LQR and LQG on the dynamic bicycle model, with pure pursuit (kinematic model) as the baseline, tested in simulation and on hardware.
 
 > 🚧 Work in progress: developed as part of a Linear Systems Control course project.
 
@@ -49,9 +49,8 @@ f1tenth-path-tracking/
 | LQR on the dynamic bicycle model (DBM): discrete, gain-scheduled, curvature feedforward | ✅ Implemented | `tracking_core/controllers/lqr.py` | `lqr_node` |
 | LQG on the DBM: Kalman filter (odometry + IMU gyro) + LQR | ✅ Implemented | `tracking_core/controllers/lqg.py` | `lqg_node` |
 | Pure pursuit (F1TENTH Lab 5), kinematic model (KBM) baseline | ✅ Implemented | `tracking_core/controllers/pure_pursuit.py` | `pure_pursuit_node` |
-| Stanley, KBM baseline | ✅ Implemented | `tracking_core/controllers/stanley.py` | `stanley_node` |
 
-**Final-report experiments:** run them with `experiments/run_campaign.py` (Section 6) and generate the comparison tables and figures with `experiments/comparative_results_generation.py` (Section 7).
+**Final-report experiments:** run them with the `experiments/run_*_tests.py` scripts (Section 6) and generate the comparison tables and figures with `experiments/comparative_results_generation.py` (Section 7).
 
 ---
 
@@ -108,7 +107,7 @@ source install/setup.bash
 Check that the nodes are available:
 
 ```bash
-ros2 pkg executables tracking_ros   # should list: lqg_node, lqr_node, pure_pursuit_node, stanley_node
+ros2 pkg executables tracking_ros   # should list: lqg_node, lqr_node, pure_pursuit_node, ...
 ```
 
 > Source `ros2_ws/install/setup.bash` in every new terminal that runs a node.
@@ -119,18 +118,17 @@ ros2 pkg executables tracking_ros   # should list: lqg_node, lqr_node, pure_purs
 
 Runs the controllers on the **nonlinear** dynamic bicycle model (`tracking_core/models/nonlinear_bicycle.py`), which acts as the "real car". Run from the repository root.
 
-**Compare controllers** (`experiments/sim_path_tracking.py`): runs LQR, pure pursuit and/or Stanley on the same path, prints the metrics and saves a comparison figure:
+**Compare controllers** (`experiments/sim_path_tracking.py`): runs LQR and/or pure pursuit on the same path, prints the metrics and saves a comparison figure:
 
 ```bash
 cd ~/f1tenth-path-tracking
-python3 experiments/sim_path_tracking.py                                   # all three, figure eight, 1 m/s
-python3 experiments/sim_path_tracking.py --controllers pure_pursuit stanley --path circle --radius 1.0
+python3 experiments/sim_path_tracking.py --controllers lqr pure_pursuit    # figure eight, 1 m/s
+python3 experiments/sim_path_tracking.py --controllers lqr pure_pursuit --path circle --radius 1.0
 python3 experiments/sim_path_tracking.py --path-file paths/figure8_r1.0m.csv --speed 1.5 --show
 python3 experiments/sim_path_tracking.py --controllers pure_pursuit --pp-lookahead 0.5
-python3 experiments/sim_path_tracking.py --controllers stanley --stanley-k 4
 ```
 
-Main options: `--controllers` (any of `lqr pure_pursuit stanley`), `--path` / `--path-file`, `--radius`, `--speed`, `--laps`, `--e1-init`, `--max-steer`, the controller settings `--lqr-q`, `--lqr-r`, `--pp-lookahead`, `--pp-gain`, `--stanley-k`, `--stanley-ksoft`, and `--out` / `--show`. Run with `--help` for the full list.
+Main options: `--controllers` (`lqr` and/or `pure_pursuit`), `--path` / `--path-file`, `--radius`, `--speed`, `--laps`, `--e1-init`, `--max-steer`, the controller settings `--lqr-q`, `--lqr-r`, `--pp-lookahead`, `--pp-gain`, and `--out` / `--show`. Run with `--help` for the full list.
 
 **LQR only** (`experiments/sim_lqr_nonlinear.py`), with the option to switch off the feedforward:
 
@@ -233,7 +231,7 @@ source ~/sim_ws/install/setup.bash
 ros2 launch f1tenth_gym_ros gym_bridge_launch.py
 ```
 
-Terminal 2: a controller node (synthetic path from `config/sim.yaml`, placed at the car's start pose). Choose `controller:=lqr`, `lqg`, `pure_pursuit` or `stanley`:
+Terminal 2: a controller node (synthetic path from `config/sim.yaml`, placed at the car's start pose). Choose `controller:=lqr`, `lqg` or `pure_pursuit`:
 
 ```bash
 source /opt/ros/jazzy/setup.bash
@@ -250,7 +248,7 @@ In RViz, add a **Path** display on `/<controller>/path` (e.g. `/pure_pursuit/pat
 Use a CSV with x, y (map frame) in the first two columns, e.g. a centerline from the [F1TENTH racetracks](https://github.com/f1tenth/f1tenth_racetracks) repository that matches the simulator map:
 
 ```bash
-ros2 launch tracking_ros tracking.launch.py controller:=stanley platform:=sim path_file:=/absolute/path/to/centerline.csv
+ros2 launch tracking_ros tracking.launch.py controller:=lqr platform:=sim path_file:=/absolute/path/to/centerline.csv
 ```
 
 > ⚠️ The path direction must match the car's heading at the start pose, otherwise the car will try to turn around.
@@ -267,7 +265,7 @@ ros2 launch tracking_ros tracking.launch.py controller:=lqr platform:=sim \
 Parameters come from two files in `ros2_ws/src/tracking_ros/config/` (with `--symlink-install`, no rebuild is needed; just relaunch):
 
 - the **platform** file, `sim.yaml` or `car.yaml`: topics, path, speed, steering limit, vehicle parameters (shared by all controllers);
-- the **controller** file, `lqr.yaml`, `pure_pursuit.yaml` or `stanley.yaml`: controller gains.
+- the **controller** file, `lqr.yaml`, `lqg.yaml` or `pure_pursuit.yaml`: controller gains.
 
 | Parameter | Description |
 |---|---|
@@ -285,7 +283,6 @@ Parameters come from two files in `ros2_ws/src/tracking_ros/config/` (with `--sy
 | `lqr.yaml` | `q_diag` (diag(Q) for `[e1, ė1, e2, ė2]`), `r`, `min_speed` (gain scheduling) |
 | `lqg.yaml` | LQR weights as above, Kalman filter `w_diag`, `v_diag`, `settle_time`. The IMU settings (`use_imu`, `imu_topic`, `imu_msg_type`, `imu_yaw_rate_sign`, `imu_yaw_rate_scale`, `imu_max_yaw_rate`, `imu_calibrate_bias`), `heading_source` and the servo range (`steering_to_servo_gain/offset`, `servo_min/max`) are in `car.yaml` / `sim.yaml` |
 | `pure_pursuit.yaml` | `lookahead` [m], `lookahead_gain` [s], `lookahead_min`, `lookahead_max` [m] |
-| `stanley.yaml` | `k` (cross-track gain) [1/s], `k_soft` (softening speed) [m/s] |
 
 ---
 
@@ -348,7 +345,7 @@ Terminal 1: car drivers (VESC, LiDAR, joystick, mux)
 ros2 launch f1tenth_stack bringup_launch.py
 ```
 
-Terminal 2: a controller node with a test path from `paths/` (Section 2.1). **Place the car first**: the path is placed at the car's pose when the node starts. Choose `controller:=lqr`, `lqg`, `pure_pursuit` or `stanley`:
+Terminal 2: a controller node with a test path from `paths/` (Section 2.1). **Place the car first**: the path is placed at the car's pose when the node starts. Choose `controller:=lqr`, `lqg` or `pure_pursuit`:
 
 ```bash
 source ~/f1tenth-path-tracking/ros2_ws/install/setup.bash
@@ -363,7 +360,7 @@ Then hold **RB** on the joystick to let the car drive. Release RB to stop at any
 Example with two laps and a note for the results summary:
 
 ```bash
-ros2 launch tracking_ros tracking.launch.py controller:=stanley platform:=car \
+ros2 launch tracking_ros tracking.launch.py controller:=lqr platform:=car \
     path_file:=$HOME/f1tenth-path-tracking/paths/circle_r1.5m.csv path_relative:=true \
     laps:=2 description:="bench test, wheels off ground, 1 m/s"
 ```
@@ -372,7 +369,7 @@ Without `path_file`, the node uses the synthetic `path_type` path from `config/c
 
 | Launch argument | Description | Default |
 |---|---|---|
-| `controller` | `lqr`, `lqg`, `pure_pursuit` or `stanley` | `lqr` |
+| `controller` | `lqr`, `lqg` or `pure_pursuit` | `lqr` |
 | `platform` | `sim` or `car` (selects `config/<platform>.yaml`) | `sim` |
 | `path_file` | CSV waypoint file (absolute path) | empty: synthetic path |
 | `path_relative` | `true`: file is in the car's start frame (files in `paths/`); `false`: file is in the map frame (e.g. a track centerline) | `false` |
@@ -437,7 +434,7 @@ The `results/` folder is created in the repository root (change it with `results
 | LQG: `e1_meas`, `e2_meas`, `e2_dot_meas` | Measurements used by the Kalman filter (gyro bias removed) |
 | LQG: `e1_hat`, `e1_dot_hat`, `e2_hat`, `e2_dot_hat` | Estimated error state |
 | LQG: `innov_e1`, `innov_e2`, `innov_e2_dot`, `P11`..`P44` | Innovations and estimate variances |
-| Pure pursuit: `lookahead`, `goal_x`, `goal_y`, `goal_y_local`, `kappa_pursuit`; Stanley: `e_fa`, `e_psi`, `heading_term`, `crosstrack_term` | Controller diagnostics |
+| Pure pursuit: `lookahead`, `goal_x`, `goal_y`, `goal_y_local`, `kappa_pursuit` | Controller diagnostics |
 
 In the plot, the grey band marks the stopping phase after the run, when the steering is held at zero and the errors are no longer controlled. The metrics in `summary.md` exclude that phase.
 
@@ -451,7 +448,7 @@ scp -r <user>@<car-ip>:~/f1tenth-path-tracking/results/<run folder> .
 
 ### 5.2 Live topics and rosbags
 
-Each controller node publishes `/<controller>/errors` (`/lqr/errors`, `/pure_pursuit/errors`, `/stanley/errors`; `std_msgs/Float64MultiArray`) with:
+Each controller node publishes `/<controller>/errors` (`/lqr/errors`, `/lqg/errors`, `/pure_pursuit/errors`; `std_msgs/Float64MultiArray`) with:
 
 ```
 [e1, e1_dot, e2, e2_dot, kappa, delta, vx]
@@ -471,8 +468,8 @@ Record every run (note the configuration used for each bag):
 # Simulation (here: pure pursuit)
 ros2 bag record -o pp_sim_run1 /pure_pursuit/errors /pure_pursuit/path /pure_pursuit/goal /ego_racecar/odom /drive
 
-# Hardware (here: Stanley)
-ros2 bag record -o stanley_car_run1 /stanley/errors /stanley/path /odom /drive
+# Hardware (here: LQR)
+ros2 bag record -o lqr_car_run1 /lqr/errors /lqr/path /odom /drive
 ```
 
 > Bag files are excluded by `.gitignore`. Share large recordings via GitHub Releases.
@@ -529,11 +526,10 @@ python3 experiments/run_circle_tests.py --campaign sim_check --platform sim --ye
 python3 experiments/run_pure_pursuit_tests.py
 ```
 
-All three scripts use `experiments/run_campaign.py`, which can also run any other combination directly:
+All three scripts share the campaign logic in `experiments/campaign.py` (not run directly). To print the launch commands without running anything:
 
 ```bash
-python3 experiments/run_campaign.py --campaign final_report --dry-run                        # show all launch commands
-python3 experiments/run_campaign.py --campaign kbm --controllers pure_pursuit stanley       # kinematic baselines
+python3 experiments/run_circle_tests.py --dry-run --yes
 ```
 
 Other options: `--speeds`, `--paths`, `--radius`, `--laps`, `--results-root`. Results are organized as:

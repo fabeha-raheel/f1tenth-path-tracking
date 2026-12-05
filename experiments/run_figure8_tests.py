@@ -25,14 +25,14 @@ Usage (car drivers running in another terminal, ROS 2 and the workspace sourced)
     python3 experiments/run_figure8_tests.py --only DBM_LQR_Figure8_Vx_2.0mps --redo
     python3 experiments/run_figure8_tests.py --campaign sim_check --platform sim --yes
 
-Any option of run_campaign.py can be added (e.g. --note, --campaign, --speeds).
+Other options can be added (see --help; e.g. --note, --campaign, --speeds).
 """
 
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from run_campaign import main  # noqa: E402
+from campaign import main  # noqa: E402
 
 INTRO = """
 FIGURE-8 TESTS (two 1.0 m loops, 2 laps per experiment)
@@ -50,6 +50,6 @@ DEFAULTS = ["--campaign", "final_report", "--paths", "figure8", "--controllers",
 if __name__ == "__main__":
     user = sys.argv[1:]
     if "--paths" in user:
-        sys.exit("run_figure8_tests.py always runs the figure-8 paths; use run_campaign.py for other paths")
+        sys.exit("run_figure8_tests.py always runs the figure-8 paths")
     # user options come last, so they override the defaults (e.g. --campaign, --controllers)
     main(DEFAULTS + user, intro=INTRO)
