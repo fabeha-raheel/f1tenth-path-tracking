@@ -56,7 +56,7 @@ For the 1 m test circle:
 | 1.5 m/s | 0.336 rad | −0.131 rad (−7.5°) |
 | 2.0 m/s | 0.341 rad | −0.100 rad (−5.7°) |
 
-The model needs slightly more steering than our car's left-hand servo limit (0.313 rad). The real car turns more sharply than the model for the same command, so it still follows the 1 m paths, but close to the limit ([Section 1.4](01_4_model_parameters.md#minimum-turning-radius)).
+The required steering is close to the car's 0.36 rad limit ([Section 1.4](01_4_model_parameters.md#minimum-turning-radius)). On the car, the measured steady steering matched $\delta_{ss}$ to within 0.01 rad. The measured heading error, however, stayed near the kinematic value $-l_r/R$ = −0.171 rad at all speeds ([Section 5.3](05_3_experiments_results.md#e-steady-state-cornering-model-vs-measurement)).
 
 **6. Speed dependence.** $A$, $B_1$ and $B_2$ depend on $v_x$, and several entries scale with $1/v_x$. The controllers recompute the model and gain at the measured speed at every step (gain scheduling), with a minimum speed `min_speed` = 0.5 m/s. The model is not valid at standstill.
 

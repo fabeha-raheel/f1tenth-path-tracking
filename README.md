@@ -489,7 +489,7 @@ ros2 bag record -o lqr_car_run1 /lqr/errors /lqr/path /odom /drive
 
 ## 6. Experiment Campaign (final report)
 
-The final-report test matrix is **LQR and LQG** on the dynamic bicycle model, at **1.0, 1.5 and 2.0 m/s**, **2 laps** each, on a **1.0 m circle** and a **1.0 m figure-8**. The circle and figure-8 tests need different start positions, so each has its own script:
+The final-report test matrix is **LQR and LQG** on the dynamic bicycle model and the **pure pursuit** baseline, at **1.0, 1.5 and 2.0 m/s**, **2 laps** each, on a **1.0 m circle** and a **1.0 m figure-8**. The final campaign (after the steering calibration) is in `results/after_calibration/` (run with `--campaign after_calibration`); the earlier runs before the calibration are in `results/final_report/` (docs Section 5.3). The circle and figure-8 tests need different start positions, so each has its own script:
 
 | Script | Experiments (in this order) |
 |---|---|
@@ -529,7 +529,7 @@ python3 experiments/run_figure8_tests.py --note "lab floor, battery 2"          
 python3 experiments/run_circle_tests.py --campaign sim_check --platform sim --yes  # simulator, no prompts
 ```
 
-**Pure pursuit baseline** (kinematic model): circle and figure-8 at 1.0 and 2.0 m/s, 2 laps each, from the same start marks (the script says when to move to the figure-8 mark). When it finishes, it compares pure pursuit with the recorded LQR and LQG runs (first lap, 1.0 and 2.0 m/s; LQR and LQG are not re-run) in `results/final_report/comparison_pure_pursuit_lap1/`:
+**Pure pursuit baseline** (kinematic model): circle and figure-8 at 1.0, 1.5 and 2.0 m/s, 2 laps each, from the same start marks (the script says when to move to the figure-8 mark). When it finishes, it compares pure pursuit with the recorded LQR and LQG runs of the same campaign (lap 2, all speeds; LQR and LQG are not re-run) in `<campaign>/comparison_pure_pursuit_lap2/`:
 
 ```bash
 python3 experiments/run_pure_pursuit_tests.py
@@ -566,9 +566,9 @@ python3 experiments/comparative_results_generation.py results/final_report
 # several folders, a chosen output folder and segment:
 python3 experiments/comparative_results_generation.py results/final_report/DBM_LQR results/final_report/DBM_LQG \
     --out results/final_report/comparison --segment last
-# first lap only, 1.0 and 2.0 m/s, LQR / LQG / pure pursuit (what run_pure_pursuit_tests.py generates):
-python3 experiments/comparative_results_generation.py results/final_report --segment lap1 --speeds 1.0 2.0 \
-    --controllers lqr lqg pure_pursuit --out results/final_report/comparison_pure_pursuit_lap1
+# lap 2, all speeds, LQR / LQG / pure pursuit (the comparison used in docs Section 5.3):
+python3 experiments/comparative_results_generation.py results/after_calibration --segment lap2 \
+    --out results/after_calibration/comparison_lap2
 ```
 
 It searches the given folders for runs, recomputes all metrics from the logged data and writes to `<out>/` (default `<first folder>/comparison/`):

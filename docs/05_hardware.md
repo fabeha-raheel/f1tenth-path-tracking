@@ -9,7 +9,7 @@ The car runs **the same ROS 2 nodes** as the simulator ([Section 4.2](04_2_ros2_
 - **[5. Hardware Testing and Experimentation](05_hardware.md)** (this page): overview.
     - **[5.1 Platform Setup](05_1_platform_setup.md)**: the car, its software stack and signal flow, odometry, and how to set up and run the controllers.
     - **[5.2 Motor Testing and Calibration](05_2_motor_testing_calibration.md)**: bench tests and calibration of the steering servo, the motor speed and the IMU gyro.
-    - **[5.3 Hardware Experiments and Results](05_3_experiments_results.md)**: the planned experiments, the results of the LQR and LQG on the circle and figure-8, discussion and summary.
+    - **[5.3 Hardware Experiments and Results](05_3_experiments_results.md)**: the planned experiments, the results of the LQR, LQG and pure pursuit on the circle and figure-8, discussion and summary.
     - **[5.4 Hardware Issues and Challenges](05_4_hardware_issues.md)**: the problems met on the car, their causes and solutions.
 
 ## Workflow

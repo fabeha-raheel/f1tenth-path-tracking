@@ -1,0 +1,19 @@
+run_name,controller,path,speed_mps,status,laps_completed,date,folder
+DBM_LQR_Circle_Vx_1.0mps,lqr,circle,1,completed,2,2026-12-06 14:08:46,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQR/Circle/DBM_LQR_Circle_Vx_1.0mps
+DBM_LQR_Circle_Vx_1.5mps,lqr,circle,1.5,completed,2,2026-12-06 14:09:17,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQR/Circle/DBM_LQR_Circle_Vx_1.5mps
+DBM_LQR_Circle_Vx_2.0mps,lqr,circle,2,completed,2,2026-12-06 14:09:42,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQR/Circle/DBM_LQR_Circle_Vx_2.0mps
+DBM_LQR_Figure8_Vx_1.0mps,lqr,figure8,1,completed,2,2026-12-06 14:12:30,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQR/Figure8/DBM_LQR_Figure8_Vx_1.0mps
+DBM_LQR_Figure8_Vx_1.5mps,lqr,figure8,1.5,completed,2,2026-12-06 14:13:08,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQR/Figure8/DBM_LQR_Figure8_Vx_1.5mps
+DBM_LQR_Figure8_Vx_2.0mps,lqr,figure8,2,completed,2,2026-12-06 14:13:40,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQR/Figure8/DBM_LQR_Figure8_Vx_2.0mps
+DBM_LQG_Circle_Vx_1.0mps,lqg,circle,1,completed,2,2026-12-06 14:10:17,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQG/Circle/DBM_LQG_Circle_Vx_1.0mps
+DBM_LQG_Circle_Vx_1.5mps,lqg,circle,1.5,completed,2,2026-12-06 14:10:45,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQG/Circle/DBM_LQG_Circle_Vx_1.5mps
+DBM_LQG_Circle_Vx_2.0mps,lqg,circle,2,completed,2,2026-12-06 14:11:11,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQG/Circle/DBM_LQG_Circle_Vx_2.0mps
+DBM_LQG_Figure8_Vx_1.0mps,lqg,figure8,1,completed,2,2026-12-06 14:15:45,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQG/Figure8/DBM_LQG_Figure8_Vx_1.0mps
+DBM_LQG_Figure8_Vx_1.5mps,lqg,figure8,1.5,completed,2,2026-12-06 14:17:05,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQG/Figure8/DBM_LQG_Figure8_Vx_1.5mps
+DBM_LQG_Figure8_Vx_2.0mps,lqg,figure8,2,completed,2,2026-12-06 14:17:36,/home/user/f1tenth-path-tracking/results/after_calibration/DBM_LQG/Figure8/DBM_LQG_Figure8_Vx_2.0mps
+KBM_PurePursuit_Circle_Vx_1.0mps,pure_pursuit,circle,1,completed,2,2026-12-06 14:18:37,/home/user/f1tenth-path-tracking/results/after_calibration/KBM_PurePursuit/Circle/KBM_PurePursuit_Circle_Vx_1.0mps
+KBM_PurePursuit_Circle_Vx_1.5mps,pure_pursuit,circle,1.5,completed,2,2026-12-06 14:19:04,/home/user/f1tenth-path-tracking/results/after_calibration/KBM_PurePursuit/Circle/KBM_PurePursuit_Circle_Vx_1.5mps
+KBM_PurePursuit_Circle_Vx_2.0mps,pure_pursuit,circle,2,completed,2,2026-12-06 14:19:29,/home/user/f1tenth-path-tracking/results/after_calibration/KBM_PurePursuit/Circle/KBM_PurePursuit_Circle_Vx_2.0mps
+KBM_PurePursuit_Figure8_Vx_1.0mps,pure_pursuit,figure8,1,completed,2,2026-12-06 14:20:22,/home/user/f1tenth-path-tracking/results/after_calibration/KBM_PurePursuit/Figure8/KBM_PurePursuit_Figure8_Vx_1.0mps
+KBM_PurePursuit_Figure8_Vx_1.5mps,pure_pursuit,figure8,1.5,completed,2,2026-12-06 14:20:58,/home/user/f1tenth-path-tracking/results/after_calibration/KBM_PurePursuit/Figure8/KBM_PurePursuit_Figure8_Vx_1.5mps
+KBM_PurePursuit_Figure8_Vx_2.0mps,pure_pursuit,figure8,2,completed,2,2026-12-06 14:21:30,/home/user/f1tenth-path-tracking/results/after_calibration/KBM_PurePursuit/Figure8/KBM_PurePursuit_Figure8_Vx_2.0mps

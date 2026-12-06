@@ -27,9 +27,11 @@ with `steering_angle_to_servo_gain` $g$, `steering_angle_to_servo_offset` $o$, `
 \delta_{\text{left}} = \frac{\text{servo}_{\min} - o}{g}, \qquad \delta_{\text{right}} = \frac{\text{servo}_{\max} - o}{g}
 ```
 
-On our car, with the `f1tenth_system` defaults ($g$ = −1.2135, $o$ = 0.5304, range 0.15–0.85), this gives **+0.313 rad to the left and −0.263 rad to the right**, less than the controllers' `max_steer` of 0.36 rad. Copy the four values into `config/car.yaml` (`steering_to_servo_gain`, `steering_to_servo_offset`, `servo_min`, `servo_max`). The node then computes these limits, prints them at startup as `Steering limits`, and limits every command itself, so that the driver never clips and the LQG knows the steering that was really applied ([Section 5.4](05_4_hardware_issues.md), issue 8).
+With the `f1tenth_system` defaults ($g$ = −1.2135, $o$ = 0.5304, range 0.15–0.85), this gives +0.313 rad to the left and −0.263 rad to the right. The recalibrated values below give **+0.39 / −0.39 rad**, more than the controllers' `max_steer` of 0.36 rad. Copy the four values into `config/car.yaml` (`steering_to_servo_gain`, `steering_to_servo_offset`, `servo_min`, `servo_max`). The node then computes these limits, prints them at startup as `Steering limits`, and limits every command itself, so that the driver never clips and the LQG knows the steering that was really applied ([Section 5.4](05_4_hardware_issues.md), issue 8).
 
-The steering calibration in `vesc.yaml` was **not changed** during the experiments, so that all runs are comparable. The resulting left/right asymmetry is discussed in [Section 5.4](05_4_hardware_issues.md) (issue 10).
+**Recalibration from driving data.** The first campaign used the default values. Its logs showed that the real steering angle differed from the command ([Section 5.4](05_4_hardware_issues.md), issue 10). We estimated the real angle from the gyro and the wheel speed, $\delta \approx \arctan(L\,r/v_x)$, with the command shifted by the 0.16 s steering delay. We used only the parts of the 1 m/s runs where the command was steady, where tire slip is smallest. A linear fit gave $\delta_{\text{real}} \approx 1.38\,\delta_{\text{cmd}} + 0.05$ rad. The wheels were therefore turned about 0.05 rad to the left at a zero command, and the real angle was about 38 % larger than commanded. Converted to the servo map, this gives $g$ = −0.88 and $o$ = 0.577: the wheels point straight at servo position 0.577, not 0.53.
+
+The servo range was then centred on this straight-ahead position, keeping the official width of 0.70: 0.577 ± 0.35 gives **0.23–0.92**. All experiments of [Section 5.3](05_3_experiments_results.md) ran with this range, including the full right-hand limit of 0.36 rad. The new values were written to `vesc.yaml` and to `car.yaml`, together with the correct odometry wheelbase (`wheelbase: 0.3302` instead of 0.25). After the calibration, the gyro and the steering-based odometry agreed to within 2 % on the circle at 1.0–1.5 m/s ([Section 5.3](05_3_experiments_results.md#a-effect-of-the-steering-calibration)).
 
 ## Step 3: Motor speed
 
@@ -78,8 +80,9 @@ The LQG cannot be judged on the bench: the wheel odometry says the car turns whi
 
 | Setting | File | Value on our car |
 |---|---|---|
-| Servo gain, offset, range | `vesc.yaml` → `car.yaml` | −1.2135, 0.5304, [0.15, 0.85] (steering limits +0.313 / −0.263 rad) |
-| Controller steering limit `max_steer` | `car.yaml` | 0.36 rad (further limited by the servo range) |
+| Servo gain, offset, range | `vesc.yaml` → `car.yaml` | −0.88, 0.577, [0.23, 0.92] (steering limits +0.39 / −0.39 rad); before calibration −1.2135, 0.5304, [0.15, 0.85] |
+| Odometry wheelbase | `vesc.yaml` | 0.3302 m (was 0.25 m) |
+| Controller steering limit `max_steer` | `car.yaml` | 0.36 rad |
 | Gyro scale, sign | `car.yaml` | 0.0174533 (deg/s → rad/s), +1 |
 | Gyro bias | measured before each run | about 0.008 rad/s |
 | Heading source | `car.yaml` | `imu` |

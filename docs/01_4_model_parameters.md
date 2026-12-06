@@ -32,7 +32,7 @@ The default values are those of the vehicle model in the `f1tenth_gym` simulator
 | Steering limit | $\delta_{\max}$ | 0.4189 (simulator), 0.36 (car) | rad | f1tenth_gym / `car.yaml` |
 | Gravity | $g$ | 9.81 | m/s² | – |
 
-On our car, the servo range limits the steering further, to +0.313 rad (left) and −0.263 rad (right). The ROS 2 node applies these limits automatically ([Section 5.2](05_2_motor_testing_calibration.md#step-2-steering-servo)).
+On our car, the calibrated servo range allows ±0.39 rad, so `max_steer` = 0.36 rad is the active limit. With the default calibration it was only +0.313 rad (left) and −0.263 rad (right). The ROS 2 node applies the servo limits automatically ([Section 5.2](05_2_motor_testing_calibration.md#step-2-steering-servo)).
 
 ## Where the parameters are set
 
@@ -91,10 +91,9 @@ R_{\min} \approx \sqrt{\left(\frac{L}{\tan\delta_{\max}}\right)^2 + l_r^2}.
 |---|---|
 | 0.4189 rad (simulator) | 0.76 m |
 | 0.36 rad (`car.yaml`) | 0.89 m |
-| +0.313 rad (our car, left, servo limit) | 1.04 m |
-| −0.263 rad (our car, right, servo limit) | 1.24 m |
+| +0.313 / −0.263 rad (default calibration, left / right) | 1.04 / 1.24 m |
 
-Paths must not be tighter than $R_{\min}$, plus a margin for the feedback. The real car turns more sharply than the model predicts for the same steering command, so it still follows the 1.0 m test paths, but the right-hand turns run at the steering limit ([Section 5.4](05_4_hardware_issues.md), issue 10).
+Paths must not be tighter than $R_{\min}$, plus a margin for the feedback. The 1.0 m test paths need about 0.33–0.35 rad, close to the 0.36 rad limit. At 2 m/s the controllers therefore have little steering margin left ([Section 5.3](05_3_experiments_results.md#discussion)).
 
 ## Identifying the parameters of your car
 

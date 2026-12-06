@@ -1,6 +1,6 @@
 # 5.4 Hardware Issues and Challenges
 
-This page lists the issues met while bringing the controllers onto the car, in the order they appeared. For each: what the problem was, how it showed on the hardware, its cause, and the solution. Issues 1–9 are resolved; issue 10 is a remaining limitation of the car.
+This page lists the issues met while bringing the controllers onto the car, in the order they appeared. For each: what the problem was, how it showed on the hardware, its cause, and the solution. All issues are resolved.
 
 | # | Issue | Status |
 |---|---|---|
@@ -13,7 +13,7 @@ This page lists the issues met while bringing the controllers onto the car, in t
 | 7 | The car left the figure-8 although the logged error was small | Resolved |
 | 8 | VESC driver warning: servo command below the minimum, clipped | Resolved |
 | 9 | Repeating an experiment would overwrite its results | Resolved |
-| 10 | Right turns limited to 0.263 rad, left/right steering asymmetry | Open (documented) |
+| 10 | Right turns limited to 0.263 rad, left/right steering asymmetry | Resolved (recalibration) |
 
 ## Issue 1: `particle_filter` not found
 
@@ -62,7 +62,7 @@ This page lists the issues met while bringing the controllers onto the car, in t
 - **Issue.** The car could not drive the figure-8, while the circle tests looked perfect.
 - **Observed.** Started at the crossing point, the car did not follow the figure-8. Started slightly to the right, it completed the first loop, but the second loop went in a different direction, and the runs had to be stopped (RB released). Yet the logged trajectory and lateral error (about 3 cm) showed almost perfect tracking.
 - **Cause.** The VESC odometry does not measure the heading: `vesc_to_odom` integrates $r = v_x \tan\delta / L$ from the *commanded* steering angle with `wheelbase: 0.25` m. The real car turned differently: the gyro measured about 25 % more rotation than the odometry in left turns at 1 m/s (5–10 % more at 2 m/s) and 8–16 % less in right turns. The controller's errors were computed from the same wrong odometry, so the controller could not notice. On a circle this only makes the real circle smaller (it still looks like a circle). On the figure-8 each loop over- or under-rotates by tens of degrees, the next loop starts in the wrong direction, and the error accumulates: after two laps the odometry heading was off by about 220° and its position by more than 1 m (all final runs). The cause was confirmed in simulation with the car's driver behaviour: the node reported 3 cm while the true distance to the figure-8 was 1.2 m.
-- **Solution.** On the car the node dead-reckons its own pose from the wheel speed and the **gyro** yaw rate (`heading_source: imu`, [Section 5.1](05_1_platform_setup.md#odometry-and-heading)), for all controllers. The VESC odometry pose is still logged (`x_odom`, `y_odom`, `yaw_odom`) for comparison. All circle and figure-8 experiments were repeated with this setting. The steering calibration in `vesc.yaml` was left unchanged, so that all runs are comparable (issue 10).
+- **Solution.** On the car the node dead-reckons its own pose from the wheel speed and the **gyro** yaw rate (`heading_source: imu`, [Section 5.1](05_1_platform_setup.md#odometry-and-heading)), for all controllers. The VESC odometry pose is still logged (`x_odom`, `y_odom`, `yaw_odom`) for comparison. All circle and figure-8 experiments were repeated with this setting. The steering calibration itself was corrected later (issue 10).
 
 ## Issue 8: Servo command clipped by the VESC driver
 
@@ -78,12 +78,12 @@ This page lists the issues met while bringing the controllers onto the car, in t
 - **Cause.** Each experiment has a fixed results folder.
 - **Solution.** Before an experiment is repeated, its folder is moved to `_previous_attempts/<name>_<date-time>/`; every attempt is logged in `campaign_log.csv`; the comparison script ignores `_previous_attempts`. The scripts resume where they stopped and skip completed experiments (`--redo` to repeat).
 
-## Issue 10 (open): Right-turn steering limit and left/right asymmetry
+## Issue 10: Right-turn steering limit and left/right asymmetry
 
 - **Issue.** The car's usable steering range is asymmetric: +0.313 rad left, −0.263 rad right (issue 8), and for the same commanded angle the car turns more sharply to the left than to the right (issue 7: gyro/odometry rotation 1.25 left vs 0.90 right at 1 m/s).
 - **Observed.** In the final figure-8 runs (lap 2), the steering sits at the right-hand limit for 85–98 % of the right loop (LQR and LQG, all speeds), and the lateral error is larger on the right loop (e.g. LQR at 1.5 m/s: RMS 5.5 cm on the left loop, 8.8 cm on the right loop; [Section 5.3](05_3_experiments_results.md#results)). The circle (a left turn) is not affected.
 - **Cause.** The servo range is not centred on the straight-ahead position (`steering_angle_to_servo_offset` = 0.5304 between 0.15 and 0.85), and the servo gain / steering trim in `vesc.yaml` does not match the real wheel angles.
-- **Possible solutions** (not done, to keep all runs comparable): recalibrate the steering in `vesc.yaml` (offset so that the wheels are straight at 0, gain from measured full-lock circles in both directions, `servo_min/max` up to the mechanical limits), then update `config/car.yaml` and repeat the experiments; or use larger paths (radius ≥ 1.3 m) so that the right turns stay inside the range.
+- **Solution.** The steering was recalibrated from the logged driving data. The real steering angle was estimated from the gyro yaw rate and the wheel speed, and a new gain and offset were fitted (−0.88 and 0.577, instead of −1.2135 and 0.5304). The servo range was centred on the straight-ahead position (0.23–0.92), giving ±0.39 rad, and the odometry wheelbase was corrected to 0.3302 m ([Section 5.2](05_2_motor_testing_calibration.md#step-2-steering-servo)). All experiments were repeated. The gyro and odometry rotations now agree to within 2 %, the left and right loops of the figure-8 have similar errors, and the RMS lateral error dropped by 70–86 % in all but one condition ([Section 5.3](05_3_experiments_results.md#a-effect-of-the-steering-calibration)).
 
 ---
 

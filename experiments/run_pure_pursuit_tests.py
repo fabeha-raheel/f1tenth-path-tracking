@@ -3,10 +3,8 @@ with the LQR and LQG runs.
 
 Experiments (2 laps each, 1.0 m paths), in this order:
 
-    1. KBM_PurePursuit_Circle_Vx_1.0mps     (circle start mark)
-    2. KBM_PurePursuit_Circle_Vx_2.0mps
-    3. KBM_PurePursuit_Figure8_Vx_1.0mps    (figure-8 start mark)
-    4. KBM_PurePursuit_Figure8_Vx_2.0mps
+    1. KBM_PurePursuit_Circle_Vx_1.0mps ... _2.0mps     (circle start mark; 1.0, 1.5, 2.0 m/s)
+    2. KBM_PurePursuit_Figure8_Vx_1.0mps ... _2.0mps    (figure-8 start mark)
 
 Use the SAME start marks as for the LQR / LQG tests. The script tells you when
 to move the car from the circle mark to the figure-8 mark. Before every
@@ -20,12 +18,12 @@ experiments are skipped.
 Results: results/final_report/KBM_PurePursuit/Circle/... and .../Figure8/...
 
 When it finishes, the script generates the comparison of pure pursuit with the
-LQR and LQG runs (already recorded, not re-run): FIRST LAP, 1.0 and 2.0 m/s, in
-results/final_report/comparison_pure_pursuit_lap1/ (tables/*.csv, figures/*.png).
+LQR and LQG runs of the same campaign (not re-run): LAP 2, at the campaign's speeds
+(--speeds), in <campaign>/comparison_pure_pursuit_lap2/ (tables/*.csv, figures/*.png).
 The same comparison can be made at any time with:
 
     python3 experiments/comparative_results_generation.py results/final_report \\
-        --speeds 1.0 2.0 --segment lap1 --out results/final_report/comparison_pure_pursuit_lap1
+        --segment lap2 --out results/final_report/comparison_pure_pursuit_lap2
 
 Usage (car drivers running in another terminal, ROS 2 and the workspace sourced):
 
@@ -56,9 +54,8 @@ PURE PURSUIT BASELINE TESTS (1.0 m circle and figure-8, 2 laps per experiment)
   The circle experiments run first; the script tells you when to move to the figure-8 mark.
 """
 
-DEFAULTS = ["--campaign", "final_report", "--controllers", "pure_pursuit", "--speeds", "1.0", "2.0"]
-COMPARE_SPEEDS = ["1.0", "2.0"]
-COMPARE_SEGMENT = "lap1"
+DEFAULTS = ["--campaign", "final_report", "--controllers", "pure_pursuit", "--speeds", "1.0", "1.5", "2.0"]
+COMPARE_SEGMENT = "lap2"   # the start from standstill (lap 1) is excluded, as in docs Section 5.3
 
 if __name__ == "__main__":
     argv = DEFAULTS + sys.argv[1:]  # user options come last, so they override the defaults
@@ -69,7 +66,8 @@ if __name__ == "__main__":
         sys.exit(0)
     root = Path(args.results_root) / args.campaign
     out = root / f"comparison_pure_pursuit_{COMPARE_SEGMENT}"
-    print(f"\nComparing pure pursuit with LQR and LQG ({COMPARE_SEGMENT}, {' and '.join(COMPARE_SPEEDS)} m/s) ...")
+    speeds = [f"{v:g}" for v in args.speeds]
+    print(f"\nComparing pure pursuit with LQR and LQG ({COMPARE_SEGMENT}, {', '.join(speeds)} m/s) ...")
     subprocess.run([sys.executable, str(HERE / "comparative_results_generation.py"), str(root),
-                    "--speeds", *COMPARE_SPEEDS, "--segment", COMPARE_SEGMENT,
+                    "--speeds", *speeds, "--segment", COMPARE_SEGMENT,
                     "--controllers", "lqr", "lqg", "pure_pursuit", "--out", str(out)], check=False)
