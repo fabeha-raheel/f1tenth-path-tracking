@@ -1,0 +1,90 @@
+{
+  "campaign": "after_calibration",
+  "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+  "platform": "car",
+  "controllers": [
+    "lqr",
+    "lqg"
+  ],
+  "paths": [
+    "circle"
+  ],
+  "speeds": [
+    1.0,
+    1.5,
+    2.0
+  ],
+  "radius": 1.0,
+  "laps": 2,
+  "note": "",
+  "created": "2026-12-06T14:08:19",
+  "git_commit": "77610e3",
+  "sessions": [
+    {
+      "campaign": "after_calibration",
+      "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+      "platform": "car",
+      "controllers": [
+        "lqr",
+        "lqg"
+      ],
+      "paths": [
+        "circle"
+      ],
+      "speeds": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "radius": 1.0,
+      "laps": 2,
+      "note": "",
+      "created": "2026-12-06T14:08:19",
+      "git_commit": "77610e3"
+    },
+    {
+      "campaign": "after_calibration",
+      "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+      "platform": "car",
+      "controllers": [
+        "lqr",
+        "lqg"
+      ],
+      "paths": [
+        "figure8"
+      ],
+      "speeds": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "radius": 1.0,
+      "laps": 2,
+      "note": "",
+      "created": "2026-12-06T14:11:47",
+      "git_commit": "77610e3"
+    },
+    {
+      "campaign": "after_calibration",
+      "results_root": "/home/cortxlab-2/f1tenth-path-tracking/results",
+      "platform": "car",
+      "controllers": [
+        "pure_pursuit"
+      ],
+      "paths": [
+        "circle",
+        "figure8"
+      ],
+      "speeds": [
+        1.0,
+        1.5,
+        2.0
+      ],
+      "radius": 1.0,
+      "laps": 2,
+      "note": "",
+      "created": "2026-12-06T14:18:12",
+      "git_commit": "77610e3"
+    }
+  ]
+}

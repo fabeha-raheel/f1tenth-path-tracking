@@ -1,0 +1,10 @@
+{
+  "controller": "Pure pursuit",
+  "model": "kinematic bicycle model (rear axle)",
+  "wheelbase": 0.3302,
+  "lookahead": 0.8,
+  "lookahead_gain": 0.0,
+  "lookahead_min": 0.3,
+  "lookahead_max": 3.0,
+  "law": "kappa = 2 y_G / L_d^2, delta = atan(L kappa)"
+}

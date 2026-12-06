@@ -1,0 +1,5 @@
+path,speed_mps,DBM + LQR,DBM + LQG,KBM + Pure pursuit
+circle,1,1.6582,3.7116,6.1222
+circle,2,2.6144,3.8711,6.4402
+figure8,1,1.5546,3.1507,9.2592
+figure8,2,13.033,7.5023,7.8393

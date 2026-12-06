@@ -1,0 +1,5 @@
+run_name,path,speed_mps,rms_innovation_e1_cm,rms_innovation_e2_deg,rms_innovation_e2_dot_rad_s,rms_e1_hat_minus_meas_cm,rms_e1_dot_hat_m_s,rms_e1_dot_odometry_m_s,rms_e1_dot_odometry_minus_hat_m_s,rms_imu_minus_odom_yaw_rate_rad_s
+DBM_LQG_Circle_Vx_1.0mps,circle,1,0.362318,0.753056,0.152615,0.317328,0.0202036,0.0275099,0.0294554,0.125993
+DBM_LQG_Circle_Vx_2.0mps,circle,2,1.24564,0.899559,0.11038,1.10338,0.0806309,0.046869,0.0739951,0.180896
+DBM_LQG_Figure8_Vx_1.0mps,figure8,1,0.442429,1.0488,0.170696,0.381612,0.0226748,0.0375849,0.0381659,0.160024
+DBM_LQG_Figure8_Vx_2.0mps,figure8,2,1.35495,1.40623,0.285242,1.17088,0.0818494,0.0976776,0.0993465,0.367992

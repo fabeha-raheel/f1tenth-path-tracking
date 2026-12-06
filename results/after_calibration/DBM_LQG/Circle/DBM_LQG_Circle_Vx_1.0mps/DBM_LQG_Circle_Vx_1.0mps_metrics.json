@@ -1,0 +1,95 @@
+{
+  "metadata": {
+    "run_name": "DBM_LQG_Circle_Vx_1.0mps",
+    "controller": "lqg",
+    "controller_name": "LQG",
+    "description": "DBM_LQG_Circle_Vx_1.0mps, car, 2 laps",
+    "date": "2026-12-06 14:10:17",
+    "platform": "car",
+    "run_ended": "completed",
+    "path_file": "/home/cortxlab-2/f1tenth-path-tracking/paths/circle_r1.0m.csv",
+    "path_name": "circle_r1.0m",
+    "path_closed": true,
+    "path_length_m": 6.2824955105671325,
+    "laps": 2,
+    "target_speed_mps": 1.0,
+    "dt": 0.02,
+    "max_steer_rad": 0.36,
+    "steering_limits_rad": [
+      -0.36,
+      0.36
+    ],
+    "heading_source": "imu",
+    "imu": {
+      "imu_topic": "/sensors/imu",
+      "imu_msg_type": "vesc",
+      "imu_yaw_rate_sign": 1.0,
+      "imu_yaw_rate_scale": 0.0174533,
+      "imu_max_yaw_rate": 5.0,
+      "gyro_bias_rad_s": 0.008110539523037998,
+      "gyro_samples_rejected": 0
+    },
+    "servo": {
+      "steering_to_servo_gain": -0.88,
+      "steering_to_servo_offset": 0.577,
+      "servo_min": 0.23,
+      "servo_max": 0.92
+    },
+    "vehicle": {
+      "m": 3.74,
+      "iz": 0.04712,
+      "lf": 0.15875,
+      "lr": 0.17145,
+      "c_af": 47.137,
+      "c_ar": 50.474
+    },
+    "cg_offset_m": 0.17145
+  },
+  "metrics": {
+    "full_run": {
+      "duration_s": 15.0550696849823,
+      "rms_e1_m": 0.015728683771631648,
+      "max_abs_e1_m": 0.0371161500809991,
+      "mean_e1_m": 0.014061194294700308,
+      "rms_e2_rad": 0.16592778303974873,
+      "max_abs_e2_rad": 0.23018813718419784,
+      "rms_delta_rad": 0.30878649740895114,
+      "max_abs_delta_rad": 0.36,
+      "rms_delta_rate_rad_s": 0.13554750744850635,
+      "mean_vx_mps": 0.8059917975392619,
+      "rms_speed_error_mps": 0.29735618454529167,
+      "steering_saturation_pct": 5.570291777188329
+    },
+    "laps": [
+      {
+        "duration_s": 8.315048456192017,
+        "rms_e1_m": 0.016346622756462276,
+        "max_abs_e1_m": 0.0371161500809991,
+        "mean_e1_m": 0.013835547088632875,
+        "rms_e2_rad": 0.15853454960640787,
+        "max_abs_e2_rad": 0.23018813718419784,
+        "rms_delta_rad": 0.2970331740641012,
+        "max_abs_delta_rad": 0.36,
+        "rms_delta_rate_rad_s": 0.15980554134824668,
+        "mean_vx_mps": 0.7375688149278922,
+        "rms_speed_error_mps": 0.38088200734359196,
+        "steering_saturation_pct": 8.212560386473431
+      },
+      {
+        "duration_s": 6.720006227493286,
+        "rms_e1_m": 0.015008146129495527,
+        "max_abs_e1_m": 0.024571209615008922,
+        "mean_e1_m": 0.01446331163406545,
+        "rms_e2_rad": 0.17528276057614037,
+        "max_abs_e2_rad": 0.2102575846950625,
+        "rms_delta_rad": 0.3237493810926846,
+        "max_abs_delta_rad": 0.36,
+        "rms_delta_rate_rad_s": 0.09979999227028018,
+        "mean_vx_mps": 0.897223519182362,
+        "rms_speed_error_mps": 0.10349631669592065,
+        "steering_saturation_pct": 2.3738872403560833
+      }
+    ],
+    "laps_completed": 2
+  }
+}
