@@ -230,9 +230,6 @@ class RunLogger:
         gyro = "x_odom" in col
         ax.plot(col["x_cg"], col["y_cg"], color="tab:blue", lw=1.8,
                 label="actual (wheel speed + gyro, CG)" if gyro else "actual (odometry, CG)")
-        if gyro:  # the VESC odometry pose (steering-based heading), for comparison
-            ax.plot(col["x_odom"], col["y_odom"], color="tab:gray", lw=1.0, ls=":",
-                    label="VESC odometry (rear axle)")
         ax.plot(col["x_cg"][0], col["y_cg"][0], "go", ms=8, label="start")
         ax.plot(col["x_cg"][-1], col["y_cg"][-1], "rs", ms=8, label="end")
         ax.set_aspect("equal", adjustable="datalim")
