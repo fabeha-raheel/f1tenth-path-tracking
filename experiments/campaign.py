@@ -7,22 +7,14 @@ until you have placed the car on the start mark and typed y; after the run it
 reports the result and waits for y again. It keeps a log, so a campaign can be
 stopped and resumed at any time.
 
-For the final-report campaign, use the two wrappers, which run the circle and
-the figure-8 experiments separately (different start positions):
+This module is not run directly. It is used by the three test scripts:
 
-    python3 experiments/run_circle_tests.py
-    python3 experiments/run_figure8_tests.py
+    python3 experiments/run_circle_tests.py         # LQR and LQG, circle
+    python3 experiments/run_figure8_tests.py        # LQR and LQG, figure-8
+    python3 experiments/run_pure_pursuit_tests.py   # pure pursuit baseline, both paths
 
-Default campaign (final report): dynamic-bicycle-model controllers LQR and LQG,
-on a 1.0 m circle and a 1.0 m figure eight, at 1.0, 1.5 and 2.0 m/s,
-2 laps each (12 experiments), in this order:
-
-    DBM_LQR  Circle   1.0, 1.5, 2.0 m/s
-    DBM_LQR  Figure8  1.0, 1.5, 2.0 m/s
-    DBM_LQG  Circle   1.0, 1.5, 2.0 m/s
-    DBM_LQG  Figure8  1.0, 1.5, 2.0 m/s
-
-(0.5 m/s is not used: on carpet the car does not drive reliably that slowly.)
+Each script passes its default options (campaign, controllers, paths, speeds)
+to main(); options typed by the user are appended and override them.
 
 Results layout:
 
@@ -32,17 +24,6 @@ Results layout:
         DBM_LQR/Circle/DBM_LQR_Circle_Vx_1.0mps/DBM_LQR_Circle_Vx_1.0mps_data.csv, ...
         DBM_LQG/Figure8/DBM_LQG_Figure8_Vx_2.0mps/...
         _previous_attempts/                   earlier attempts of re-run experiments
-
-Usage (on the car, ROS 2 sourced, car drivers running in another terminal):
-
-    python3 experiments/run_campaign.py --campaign final_report            # run / resume
-    python3 experiments/run_campaign.py --campaign final_report --list     # show progress
-    python3 experiments/run_campaign.py --campaign final_report --only DBM_LQG_Circle_Vx_1.5mps --redo
-    python3 experiments/run_campaign.py --campaign sim_check --platform sim --yes   # simulator, no prompts
-    python3 experiments/run_campaign.py --campaign final_report --dry-run  # print the launch commands only
-
-Pure pursuit and Stanley (kinematic-model baselines) can be added with
-``--controllers lqr lqg pure_pursuit stanley``.
 """
 
 from __future__ import annotations
@@ -326,9 +307,14 @@ def main(argv=None, intro: str | None = None):
     if intro and not args.yes:
         print(intro)
 
-    i, last = 0, None
+    i, last, prev_path = 0, None, None
     while i < len(todo):
         e = todo[i]
+        if prev_path is not None and e.path != prev_path and not args.yes:
+            bar = "!" * 72
+            print(f"\n{bar}\n  NEW PATH: {PATHS[e.path].upper()}. Move the car to the {PATHS[e.path].upper()} "
+                  f"start mark.\n{bar}")
+        prev_path = e.path
         describe(e, len(exps))
         if args.yes:
             run_experiment(e, args, root)
@@ -354,6 +340,3 @@ def main(argv=None, intro: str | None = None):
         i += 1
     print_table(exps, root)
 
-
-if __name__ == "__main__":
-    main()

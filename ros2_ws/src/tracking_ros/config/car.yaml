@@ -63,7 +63,7 @@
     heading_source: imu       # imu | odom
     settle_time: 1.0          # [s] standing still before the run: gyro bias calibration
 
-    # IMU gyro (docs Section 5.4): used for the heading (heading_source: imu) and by
+    # IMU gyro (docs Section 5.2): used for the heading (heading_source: imu) and by
     # the LQG filter (use_imu).
     # The VESC driver publishes the IMU on /sensors/imu (vesc_msgs/VescImuStamped)
     # and /sensors/imu/raw (sensor_msgs/Imu). Both carry the gyro in deg/s, so the

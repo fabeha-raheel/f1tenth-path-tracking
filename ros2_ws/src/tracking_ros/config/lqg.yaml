@@ -1,4 +1,4 @@
-# LQG controller parameters (docs Section 3.4): Kalman filter + LQR, for simulation and the car.
+# LQG controller parameters (docs Section 3.3): Kalman filter + LQR, for simulation and the car.
 /**:
   ros__parameters:
     # LQR part (same meaning as in lqr.yaml)

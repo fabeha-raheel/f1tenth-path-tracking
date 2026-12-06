@@ -1,4 +1,4 @@
-# Stanley controller parameters (docs Section 3.2), for simulation and the car.
+# Stanley controller parameters (optional; not covered in the docs), for simulation and the car.
 /**:
   ros__parameters:
     k: 2.0        # [1/s] cross-track gain

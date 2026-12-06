@@ -1,5 +1,5 @@
 """ROS 2 node: LQG path-tracking controller (Kalman filter + LQR) on the dynamic bicycle model
-(docs Section 3.4).
+(docs Section 3.3).
 
 Measurements used by the Kalman filter:
     e1, e2   from the odometry pose and the reference path

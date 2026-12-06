@@ -1,19 +1,20 @@
 """Simulate and compare path-tracking controllers on the nonlinear model (no ROS).
 
-Runs one or more controllers (LQR, pure pursuit, Stanley) on the same path,
+Runs one or more controllers (LQR, LQG, pure pursuit) on the same path,
 starting from the same initial offset, using the nonlinear dynamic bicycle
-model as the "real car". Prints the common metrics (docs Section 2.6) and saves
-a comparison figure.
+model as the "real car". Prints the common metrics (docs Section 2.5) and saves
+a comparison figure. With --noise, the controllers receive noisy measurements
+(pose and gyro), as on the car; the metrics always use the true CG errors.
 
 The controllers use the same settings as the ROS nodes (config/*.yaml
 defaults); the main ones can be changed with the options below.
 
 Run from the repository root, for example:
 
-    python3 experiments/sim_path_tracking.py                                  # all three, figure eight
+    python3 experiments/sim_path_tracking.py                                  # LQR, LQG, pure pursuit
     python3 experiments/sim_path_tracking.py --controllers pure_pursuit --path circle --radius 1.0
     python3 experiments/sim_path_tracking.py --path-file paths/figure8_r1.0m.csv --speed 1.5 --show
-    python3 experiments/sim_path_tracking.py --controllers stanley --stanley-k 4 --out stanley_k4.png
+    python3 experiments/sim_path_tracking.py --controllers lqr lqg --noise --out lqr_vs_lqg.png
 """
 
 from __future__ import annotations
@@ -28,6 +29,7 @@ import numpy as np
 # Make `tracking_core` importable when running this file directly.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
+from tracking_core.controllers.lqg import LQGController  # noqa: E402
 from tracking_core.controllers.lqr import LQRController  # noqa: E402
 from tracking_core.controllers.pure_pursuit import PurePursuitController  # noqa: E402
 from tracking_core.controllers.stanley import StanleyController  # noqa: E402
@@ -40,13 +42,16 @@ from tracking_core.planning import path_generators  # noqa: E402
 from tracking_core.planning.reference_path import ReferencePath  # noqa: E402
 
 MU = 1.0489  # f1tenth_gym friction coefficient
-CONTROLLERS = ("lqr", "pure_pursuit", "stanley")
-LABELS = {"lqr": "LQR", "pure_pursuit": "Pure pursuit", "stanley": "Stanley"}
+CONTROLLERS = ("lqr", "lqg", "pure_pursuit", "stanley")  # stanley: optional, not covered in the docs
+DEFAULT_CONTROLLERS = ["lqr", "lqg", "pure_pursuit"]
+LABELS = {"lqr": "LQR", "lqg": "LQG", "pure_pursuit": "Pure pursuit", "stanley": "Stanley"}
+# Measurement noise of --noise (standard deviations): position [m], heading [rad], gyro yaw rate [rad/s]
+NOISE_STD = (0.005, 0.005, 0.03)
 
 
 def parse_args():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--controllers", nargs="+", choices=CONTROLLERS, default=list(CONTROLLERS))
+    ap.add_argument("--controllers", nargs="+", choices=CONTROLLERS, default=DEFAULT_CONTROLLERS)
     ap.add_argument("--path", choices=["circle", "figure8", "straight"], default="figure8")
     ap.add_argument("--path-file", help="CSV waypoint file (overrides --path; start-relative files from paths/)")
     ap.add_argument("--radius", type=float, default=1.5, help="circle / figure-eight radius [m]")
@@ -57,6 +62,11 @@ def parse_args():
     ap.add_argument("--e1-init", type=float, default=0.3, help="initial lateral offset of the CG [m]")
     ap.add_argument("--lqr-q", type=float, nargs=4, default=[10.0, 0.0, 1.0, 0.0], help="LQR diag(Q)")
     ap.add_argument("--lqr-r", type=float, default=1.0, help="LQR R")
+    ap.add_argument("--lqg-w", type=float, nargs=4, default=[1e-6, 1e-3, 1e-6, 1e-2], help="LQG diag(W)")
+    ap.add_argument("--lqg-v", type=float, nargs=3, default=[1e-4, 1e-4, 2.5e-3], help="LQG diag(V)")
+    ap.add_argument("--noise", action="store_true",
+                    help="noisy measurements: position 5 mm, heading 0.005 rad, gyro 0.03 rad/s (std. dev.)")
+    ap.add_argument("--seed", type=int, default=0, help="random seed of the measurement noise")
     ap.add_argument("--pp-lookahead", type=float, default=0.8, help="pure pursuit lookahead [m]")
     ap.add_argument("--pp-gain", type=float, default=0.0, help="pure pursuit lookahead gain [s]")
     ap.add_argument("--stanley-k", type=float, default=2.0, help="Stanley cross-track gain [1/s]")
@@ -87,6 +97,11 @@ def make_controller(name, args, params):
         return LQRController(
             DynamicBicycleModel(params), np.diag(args.lqr_q), args.lqr_r, args.dt, max_steer=args.max_steer
         )
+    if name == "lqg":
+        return LQGController(
+            DynamicBicycleModel(params), np.diag(args.lqr_q), args.lqr_r, args.dt,
+            W=np.diag(args.lqg_w), V=np.diag(args.lqg_v), max_steer=args.max_steer,
+        )
     if name == "pure_pursuit":
         return PurePursuitController(L, lookahead=args.pp_lookahead, lookahead_gain=args.pp_gain,
                                      max_steer=args.max_steer)
@@ -99,7 +114,7 @@ def simulate(name, args, x, y, closed):
     plant = NonlinearDynamicBicycle(params, mu=MU, max_steer=args.max_steer)
     ctrl = make_controller(name, args, params)
     metric_path = ReferencePath(x, y, closed=closed)   # CG errors (common metric)
-    ctrl_path = ReferencePath(x, y, closed=closed)     # used by pure pursuit / Stanley
+    ctrl_path = ReferencePath(x, y, closed=closed)     # errors / path seen by the controller (measured)
     metric_path.reset_search(0)
     ctrl_path.reset_search(0)
 
@@ -113,6 +128,7 @@ def simulate(name, args, x, y, closed):
     sim_dt, substeps = 0.001, max(int(round(args.dt / 0.001)), 1)
     log = {k: [] for k in ("t", "X", "Y", "e1", "e2", "delta", "vx")}
     progress, s_prev, t = 0.0, None, 0.0
+    rng = np.random.default_rng(args.seed)
     while t < 120.0:
         X, Y, psi, vx, vy, r = state
         err = metric_path.tracking_error(X, Y, psi, vx, vy, r)
@@ -124,11 +140,21 @@ def simulate(name, args, x, y, closed):
         s_prev = err.s
         if (closed and progress >= goal) or (not closed and err.s >= goal):
             break
-        if name == "lqr":
-            delta = ctrl.compute_steering(err.as_array(), vx, err.kappa)
+        # measurements (the true state, plus noise with --noise)
+        Xm, Ym, psim, rm = X, Y, psi, r
+        if args.noise:
+            sp, sh, sg = NOISE_STD
+            Xm, Ym = X + rng.normal(0, sp), Y + rng.normal(0, sp)
+            psim, rm = psi + rng.normal(0, sh), r + rng.normal(0, sg)
+        if name in ("lqr", "lqg"):
+            m = ctrl_path.tracking_error(Xm, Ym, psim, vx, vy, rm)
+            if name == "lqr":
+                delta = ctrl.compute_steering(m.as_array(), vx, m.kappa)
+            else:  # LQG measures e1, e2 and e2_dot = r - kappa vx (gyro); e1_dot is estimated
+                delta = ctrl.compute(m.e1, m.e2, m.e2_dot, vx, m.kappa).delta
         else:  # geometric controllers use the rear-axle pose
-            xr, yr = X - params.lr * math.cos(psi), Y - params.lr * math.sin(psi)
-            delta = ctrl.compute_steering(ctrl_path, xr, yr, psi, vx)
+            xr, yr = Xm - params.lr * math.cos(psim), Ym - params.lr * math.sin(psim)
+            delta = ctrl.compute_steering(ctrl_path, xr, yr, psim, vx)
         ax = 2.0 * (args.speed - vx)
         for _ in range(substeps):
             state = plant.step(state, delta, ax, sim_dt)
@@ -158,7 +184,8 @@ def main():
         results[name] = simulate(name, args, x, y, closed)
 
     print(f"Path: {path_name} ({'closed, %d lap(s)' % args.laps if closed else 'open'}), "
-          f"speed {args.speed} m/s, initial offset {args.e1_init} m  (metrics after the first 2 s)")
+          f"speed {args.speed} m/s, initial offset {args.e1_init} m, "
+          f"{'with' if args.noise else 'no'} measurement noise  (metrics after the first 2 s)")
     header = ["controller", "RMS e1 [cm]", "max |e1| [cm]", "RMS e2 [rad]", "saturated [%]", "time [s]"]
     print("  " + " | ".join(f"{h:>13s}" for h in header))
     for name, (log, _) in results.items():
