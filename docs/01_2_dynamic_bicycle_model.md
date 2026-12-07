@@ -2,8 +2,10 @@
 
 The dynamic bicycle model adds forces to the kinematic model. It describes the lateral and yaw motion of the car, including **tire slip**, which becomes important as the speed and lateral acceleration increase. It follows Rajamani [1, Ch. 2]. This repository uses the model in two forms:
 
-- the **nonlinear model** (`nonlinear_bicycle.py`), which simulates the car, and
-- the **linear model** (`dynamic_bicycle.py`), which is used to design the LQR and LQG controllers ([Section 1.3](01_3_linearization_discretization.md)).
+- the **nonlinear model** (`nonlinear_bicycle.py`), with **6 states and 2 inputs**, which simulates the car (this page), and
+- the **linear model** (`dynamic_bicycle.py`), with **4 states and 1 input** (the steering angle), which is used to design the LQR and LQG controllers ([Section 1.3](01_3_linearization_discretization.md)).
+
+The controllers never use the 6-state model directly. It is the simulated car on which they are tested.
 
 **Modelling assumptions.**
 
@@ -86,6 +88,21 @@ a_x - \dfrac{F_{yf}\sin\delta}{m} + v_y r \\
 ```
 
 where $F_{yf}$ and $F_{yr}$ depend on the state and the steering angle through the slip angles above. The slip angles divide by $v_x$, so the model is not valid near standstill.
+
+**From 6 states to the 4 states of the controllers.** This full model is used only as the simulated car. The LQR and LQG are designed on a reduced, linear model with 4 states and 1 input, derived in [Section 1.3](01_3_linearization_discretization.md) and [Section 2](02_problem_formulation.md):
+
+| | Nonlinear model (this page) | Linear model (controller design) |
+|---|---|---|
+| States | $[X, Y, \psi, v_x, v_y, r]$ (6) | $[e_1, \dot e_1, e_2, \dot e_2]$ (4); in the vehicle frame $[y, \dot y, \psi, \dot\psi]$ |
+| Inputs | $\delta$, $a_x$ (2) | $\delta$ (1); the path curvature enters as a known disturbance |
+| Code | `nonlinear_bicycle.py` | `dynamic_bicycle.py` |
+| Used for | Simulating the car | LQR and LQG design, Kalman filter |
+
+The reduction follows from the assumptions of [Section 1.3](01_3_linearization_discretization.md):
+
+- **$v_x$ and $a_x$:** the speed is assumed constant, so it becomes a parameter of the model (the model is recomputed at the measured speed), and the acceleration input $a_x$ drops out. The speed is held by a separate speed controller (the motor controller on the car).
+- **$X$, $Y$, $\psi$:** for path tracking only the position and heading relative to the path matter, so they are replaced by the lateral and heading errors $e_1$ and $e_2$.
+- **$v_y$ and $r$:** these lateral and yaw velocities appear in the error rates $\dot e_1$ and $\dot e_2$.
 
 **Implementation and usage.** The nonlinear model is in `tracking_core/models/nonlinear_bicycle.py`. Its parameters are defined in `dynamic_bicycle.py`, and are shared with the linear model of [Section 1.3](01_3_linearization_discretization.md).
 
